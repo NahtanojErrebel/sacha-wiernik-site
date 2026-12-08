@@ -81,6 +81,14 @@ legend{font-size:13px;color:var(--mute);padding:0 4px}
 .stl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:8px}
 .stl figure{position:relative;margin:0}.stl img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:3px;background:var(--panel)}
 .stl button{position:absolute;top:4px;right:4px;min-height:28px;min-width:28px;padding:0;justify-content:center;background:#000c}
+[hidden]{display:none!important}
+.crop{position:relative;aspect-ratio:2.35/1;overflow:hidden;background:#000;border-radius:4px;cursor:grab;touch-action:none;margin-bottom:10px}
+.crop:active{cursor:grabbing}
+.crop video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.crop p{position:absolute;inset:0;display:grid;place-items:center;margin:0;padding:16px;text-align:center;color:var(--mute);font-size:13px}
+.crop p:empty{display:none}
+.rg{display:grid;grid-template-columns:90px minmax(0,1fr) 52px;align-items:center;gap:10px;margin:4px 0}
+.rg input{width:100%}.rg output{font-variant-numeric:tabular-nums;color:var(--mute);font-size:13px;text-align:right}
 .stl:empty::before{content:"Aucun still pour ce projet.";color:var(--mute);font-size:13px;grid-column:1/-1}
 .cats{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
 .cat{font:inherit;font-size:12px;letter-spacing:.02em;text-transform:uppercase;min-height:30px;padding:0 10px;border-radius:99px;border:1px dashed var(--line);background:none;color:var(--mute);cursor:pointer}
@@ -150,6 +158,13 @@ textarea{width:100%;height:220px;font:12px/1.4 ui-monospace,monospace;background
       <div class="stl" id="e_st"></div>
       <div class="fl"><input type="text" id="e_stu" placeholder="Lien d'une image"><button type="button" id="e_sta">Ajouter</button><button type="button" data-file="stills" data-accept="image/*">Fichiers…</button></div>
     </fieldset>
+    <fieldset><legend>Recadrage de l'aperçu vidéo au survol (vaut pour tout le projet)</legend>
+      <div class="crop" id="e_cb"><video id="e_cv" muted loop playsinline preload="auto"></video><p id="e_cn"></p></div>
+      <label class="rg">Zoom<input type="range" id="e_cz" min="1" max="3" step="0.01"><output id="e_czo"></output></label>
+      <label class="rg">Horizontal<input type="range" id="e_cx" min="0" max="100" step="1"><output id="e_cxo"></output></label>
+      <label class="rg">Vertical<input type="range" id="e_cy" min="0" max="100" step="1"><output id="e_cyo"></output></label>
+      <div class="fl"><span style="color:var(--mute);font-size:13px;flex:1">Zoomez pour sortir les bandes noires du cadre, puis faites glisser l'image pour la placer.</span><button type="button" id="e_cr">Réinitialiser</button></div>
+    </fieldset>
   </form>
   <div class="fa"><button type="button" class="danger" id="e_del" hidden>Supprimer ce film</button><button type="button" id="e_reset">Revenir à l'original</button><button type="button" id="e_cancel">Annuler</button><button type="button" class="primary" id="e_save">Enregistrer</button></div>
 </dialog>
@@ -169,7 +184,7 @@ const BB=Object.fromEntries(BASE.map(f=>[f.key,f]));
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 const clone=o=>JSON.parse(JSON.stringify(o));
-const fix=d=>({hero:'',...d,films:d.films||{},ajouts:d.ajouts||[],stills:d.stills||{}});
+const fix=d=>({hero:'',...d,films:d.films||{},ajouts:d.ajouts||[],stills:d.stills||{},crop:d.crop||{}});
 const PUBS=JSON.stringify(fix(clone(window.CONTENU||{})));
 let D;try{D=JSON.parse(localStorage.getItem('sw-admin-draft'))}catch(_){}
 D=fix(D&&typeof D==='object'?D:JSON.parse(PUBS));
@@ -267,12 +282,35 @@ on.addEventListener('change',()=>{ons.textContent=on.checked?'En ligne':'Hors li
 function drawSt(){$('e_st').innerHTML=ST.map((u,i)=>`<figure><img src="${esc(src(u))}" alt="Still ${i+1}"><button type="button" data-rm="${i}" aria-label="Retirer ce still">×</button></figure>`).join('')}
 $('e_st').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(b){ST.splice(+b.dataset.rm,1);drawSt()}});
 $('e_sta').onclick=()=>{const u=$('e_stu').value.trim();if(!u)return;ST.push(u);$('e_stu').value='';drawSt()};
+/* recadrage de l'aperçu au survol, par projet */
+let CR={z:1,x:50,y:50};const cv=$('e_cv'),cb=$('e_cb');
+const embed=u=>/vimeo\.com|youtu\.?be/.test(String(u||''));
+function drawCrop(){$('e_cz').value=CR.z;$('e_cx').value=CR.x;$('e_cy').value=CR.y;
+  $('e_czo').textContent=Math.round(CR.z*100)+' %';$('e_cxo').textContent=Math.round(CR.x)+' %';$('e_cyo').textContent=Math.round(CR.y)+' %';
+  cv.style.objectPosition=CR.x+'% '+CR.y+'%';cv.style.transformOrigin=CR.x+'% '+CR.y+'%';cv.style.transform='scale('+CR.z+')'}
+function cropVideo(){const g=$('e_g').value.trim()||$('e_t').value.trim();
+  const fs=all().sort((a,b)=>isOff(a)-isOff(b)).map(cur).filter(f=>(f.g||f.t)===g);
+  if(!ek)fs.unshift({v:$('e_v').value.trim()});
+  const f=fs.find(x=>x.pv)||fs.find(x=>x.v&&!embed(x.v));
+  const u=f?src(f.pv||f.v):'';
+  if(!u){cv.removeAttribute('src');cv.load();$('e_cn').textContent='Pas d\'aperçu vidéo pour ce projet (vidéos Vimeo ou YouTube uniquement).';return}
+  $('e_cn').textContent='';if(cv.dataset.u!==u){cv.dataset.u=u;cv.src=u;if(!f.pv)cv.addEventListener('loadedmetadata',()=>{cv.currentTime=Math.min(cv.duration*.25,20)},{once:true})}
+  cv.play().catch(()=>{})}
+for(const k of ['z','x','y'])$('e_c'+k).addEventListener('input',e=>{CR[k]=+e.target.value;drawCrop()});
+$('e_cr').onclick=()=>{CR={z:1,x:50,y:50};drawCrop()};
+$('e_g').addEventListener('change',()=>{const g=$('e_g').value.trim();CR={z:1,x:50,y:50,...(D.crop[g]||{})};drawCrop();cropVideo()});
+{let st=null;cb.addEventListener('pointerdown',e=>{st={px:e.clientX,py:e.clientY,x:CR.x,y:CR.y};cb.setPointerCapture(e.pointerId)});
+ cb.addEventListener('pointermove',e=>{if(!st)return;const r=cb.getBoundingClientRect(),k=100/Math.max(CR.z-1,.15);
+  CR.x=Math.max(0,Math.min(100,st.x-(e.clientX-st.px)/r.width*k));CR.y=Math.max(0,Math.min(100,st.y-(e.clientY-st.py)/r.height*k));drawCrop()});
+ const end=()=>{st=null};cb.addEventListener('pointerup',end);cb.addEventListener('pointercancel',end)}
+ed.addEventListener('close',()=>{cv.pause();cv.removeAttribute('src');cv.load();delete cv.dataset.u});
 function fill(f,off){
   for(const k of FIELDS)$('e_'+k).value=f[k]||'';
   $('e_k').querySelectorAll('input').forEach(i=>{i.checked=(f.k||[]).includes(i.value)});
   on.checked=!off;ons.textContent=off?'Hors ligne':'En ligne';
   ST=[...(D.stills[f.g||f.t]||[])];drawSt();
   $('edi').src=thumb(f);
+  CR={z:1,x:50,y:50,...(D.crop[f.g||f.t]||{})};drawCrop();
 }
 function projects(){$('projects').innerHTML=[...new Set(all().map(f=>cur(f).g).filter(Boolean))].map(g=>`<option value="${esc(g)}">`).join('')}
 function openEd(k){
@@ -280,7 +318,7 @@ function openEd(k){
   $('edt').textContent=f.t;$('edk').textContent=o.added?'Film ajouté depuis l\'admin':'Titre d\'origine : '+BB[k].t;
   fill(f,isOff(o));$('e_hero').checked=D.hero===k;
   $('e_del').hidden=!o.added;$('e_reset').hidden=!!o.added;delete $('e_del').dataset.arm;$('e_del').textContent='Supprimer ce film';
-  projects();ed.showModal();
+  projects();ed.showModal();cropVideo();
 }
 $('add').onclick=()=>{
   ek='';$('edt').textContent='Nouveau film';$('edk').textContent='Remplissez au moins le titre, la vidéo et une catégorie.';
@@ -288,7 +326,7 @@ $('add').onclick=()=>{
   projects();ed.showModal();$('e_t').focus();
 };
 $('e_i').addEventListener('change',()=>{$('edi').src=thumb({i:$('e_i').value.trim(),v:$('e_v').value.trim()})});
-$('e_v').addEventListener('change',()=>{$('edi').src=thumb({i:$('e_i').value.trim(),v:$('e_v').value.trim()})});
+$('e_v').addEventListener('change',()=>{cropVideo();$('edi').src=thumb({i:$('e_i').value.trim(),v:$('e_v').value.trim()})});
 $('e_reset').onclick=()=>{fill(BB[ek],false)};
 $('e_cancel').onclick=()=>ed.close();
 $('e_del').onclick=()=>{const b=$('e_del');if(!b.dataset.arm){b.dataset.arm=1;b.textContent='Confirmer la suppression';return}
@@ -306,6 +344,7 @@ $('e_save').onclick=()=>{
   else if(find(ek)){const a=find(ek);for(const k of FIELDS)a[k]=p[k];a.k=p.k;setPatch(ek,{off:p.off})}
   else{D.films[ek]={};setPatch(ek,p)}
   if(ST.length)D.stills[p.g]=ST;else delete D.stills[p.g];
+  if(CR.z!==1||CR.x!==50||CR.y!==50)D.crop[p.g]={z:+CR.z.toFixed(2),x:Math.round(CR.x),y:Math.round(CR.y)};else delete D.crop[p.g];
   if($('e_hero').checked)D.hero=ek;else if(D.hero===ek)D.hero='';
   save();ed.close();draw();toast('Enregistré');
 };

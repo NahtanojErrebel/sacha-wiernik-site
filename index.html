@@ -324,32 +324,18 @@ function openProj(p){
 const pstep=d=>{const w=strip.clientWidth,i=Math.round(strip.scrollLeft/w),n=strip.children.length;strip.scrollTo({left:((i+d+n)%n)*w,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})};
 gal.addEventListener('click',e=>{const c=e.target.closest('.pc');if(c)openProj(shown[c.dataset.n])});
 /* aperçu vidéo au survol d'une vignette (souris uniquement) */
-/* bandes noires : on mesure l'image et on zoome l'aperçu pour qu'elles sortent du cadre */
-const BARS={};
-const bars=v=>{const W=160,H=Math.max(1,Math.round(W*v.videoHeight/v.videoWidth)),cv=document.createElement('canvas');cv.width=W;cv.height=H;
-  const x=cv.getContext('2d',{willReadFrequently:true});x.drawImage(v,0,0,W,H);const d=x.getImageData(0,0,W,H).data;
-  const lum=(i,j)=>{const o=(j*W+i)*4;return .3*d[o]+.59*d[o+1]+.11*d[o+2]};
-  const col=i=>{let m=0;for(let j=0;j<H;j+=2)m=Math.max(m,lum(i,j));return m<28};
-  const row=j=>{let m=0;for(let i=0;i<W;i+=2)m=Math.max(m,lum(i,j));return m<28};
-  let l=0,r=0,t=0,b=0;while(l<W/2&&col(l))l++;while(r<W/2&&col(W-1-r))r++;while(t<H/2&&row(t))t++;while(b<H/2&&row(H-1-b))b++;
-  if(l>=W*.45||t>=H*.45)return null; /* image trop sombre : on ne sait pas */
-  const sx=Math.min(l,r)/W,sy=Math.min(t,b)/H;return{x:sx>.02?sx+.004:0,y:sy>.02?sy+.004:0}};
-const unbar=(v,c,n)=>{const k=v.dataset.orig;let m=BARS[k];
-  if(m===undefined){try{m=bars(v)}catch(_){m={x:0,y:0}}
-    if(!m&&n<4){setTimeout(()=>{if(v.isConnected&&!v.paused)unbar(v,c,n+1);else v.classList.add('on')},600);return}
-    BARS[k]=m=m||{x:0,y:0}}
-  if(m.x||m.y){const tw=c.clientWidth,th=c.clientHeight,W=v.videoWidth,H=v.videoHeight,cw=W*(1-2*m.x),ch=H*(1-2*m.y),s=Math.max(tw/cw,th/ch);
-    Object.assign(v.style,{inset:'auto',objectFit:'fill',width:W*s+'px',height:H*s+'px',left:(tw-W*s)/2+'px',top:(th-H*s)/2+'px'})}
-  v.classList.add('on')};
+/* recadrage de l'aperçu au survol, réglé par projet dans l'admin */
+const CROP=E.crop||{};
+const crop=(v,g)=>{const c=CROP[g];if(!c)return;const x=c.x??50,y=c.y??50;v.style.objectPosition=x+'% '+y+'%';v.style.transformOrigin=x+'% '+y+'%';v.style.transform='scale('+(c.z||1)+')'};
 if(matchMedia('(hover: hover)').matches&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
   gal.addEventListener('mouseover',e=>{
     const c=e.target.closest('.pc');if(!c||c.querySelector('video'))return;
     const p=shown[c.dataset.n];if(!p)return;
     const f=p.f.find(x=>x.pv)||p.f.find(x=>!embedUrl(x.v));if(!f)return;
-    const v=document.createElement('video');v.muted=true;v.loop=true;v.playsInline=true;v.preload='auto';v.crossOrigin='anonymous';
-    v.addEventListener('error',fallback);v.addEventListener('playing',()=>unbar(v,c,0),{once:true});
+    const v=document.createElement('video');v.muted=true;v.loop=true;v.playsInline=true;v.preload='auto';
+    v.addEventListener('error',fallback);v.addEventListener('playing',()=>v.classList.add('on'));crop(v,p.g);
     if(!f.pv)v.addEventListener('loadedmetadata',()=>{v.currentTime=Math.min(v.duration*.25,20)},{once:true});
-    c.insertBefore(v,c.querySelector('.lab'));const u=f.pv||f.v;v.dataset.orig=mine(u);v.src=u.startsWith(SLATE)?u+(u.includes('?')?'&':'?')+'cors=1':mine(u);v.play().catch(()=>{});
+    c.insertBefore(v,c.querySelector('.lab'));setSrc(v,f.pv||f.v);v.play().catch(()=>{});
   });
   gal.addEventListener('mouseout',e=>{const c=e.target.closest('.pc');if(!c||c.contains(e.relatedTarget))return;const v=c.querySelector('video');if(v){v.pause();v.removeAttribute('src');v.load();v.remove()}});
 }
