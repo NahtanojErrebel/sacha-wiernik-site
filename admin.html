@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Admin Sacha Wiernik</title>
+<meta name="claude:search" content="Espace d'administration d'un site portfolio de films : liste des films avec vignettes, interrupteur en ligne ou hors ligne, ajout de films (Vimeo, YouTube, mp4) et de stills par projet, édition des titres, catégories et projets, choix du film d'ouverture, aperçu puis export du fichier de réglages. Interface sombre à texte jaune, type back-office.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&display=swap" rel="stylesheet">
+<style>
+/* VOICE outil de travail, net et calme
+   IDEA la table de montage: une ligne par film, la vignette, l'état en ligne / hors ligne comme un voyant
+   PICTURE la liste des films elle-même, avec vignettes
+   COLOUR noir #0b0b0a, texte jaune #f6d32d comme le site, rouge #e5402f pour hors ligne
+   TYPE Archivo étroit 800 pour le titre, Archivo pour le reste
+   LAYOUT barre d'actions en haut, filtres, liste pleine largeur; panneau d'édition en dialogue */
+:root{color-scheme:dark;--bg:#0b0b0a;--panel:#151513;--line:#2a2926;--ink:#f6d32d;--text:#ece8df;--mute:#a19c8e;--red:#e5402f;--ok:#7fc46a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1320px;margin:0 auto;padding-inline:max(3vw,16px)}
+header{position:sticky;top:0;z-index:10;background:#0b0b0af2;border-bottom:1px solid var(--line);backdrop-filter:blur(6px)}
+header .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px;padding-block:14px}
+h1{margin:0;font-weight:800;font-stretch:62%;font-size:clamp(28px,3vw,38px);line-height:1;color:var(--ink);text-transform:uppercase}
+h1 small{font-stretch:100%;font-weight:400;font-size:14px;color:var(--mute);text-transform:none;margin-left:10px}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+button,.btn{font:inherit;font-size:14px;color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:99px;min-height:40px;padding:0 16px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+button:hover,.btn:hover{border-color:var(--ink)}
+.primary{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
+.primary:hover{background:#ffe35a}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.stats{display:flex;flex-wrap:wrap;gap:8px 22px;padding-block:18px;color:var(--mute)}
+.stats b{color:var(--ink);font-size:20px;font-weight:700;margin-right:4px}
+.stats .dirty{color:var(--red)}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding-bottom:14px;border-bottom:1px solid var(--line)}
+input[type=search],input[type=text],select{font:inherit;font-size:16px;color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:9px 12px;min-height:42px}
+input[type=search]{flex:1 1 260px}
+.bulk{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-left:auto;color:var(--mute)}
+.rows{list-style:none;margin:0;padding:0}
+.row{display:grid;grid-template-columns:28px 150px minmax(0,1fr) auto;gap:14px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.row.off{opacity:.55}
+.row.off .th{filter:grayscale(1)}
+.row input[type=checkbox]{width:20px;height:20px;accent-color:var(--ink)}
+.th{aspect-ratio:16/9;width:100%;object-fit:cover;border-radius:3px;background:var(--panel);cursor:pointer}
+.info h3{margin:0;font-size:16px;font-weight:600;color:var(--text)}
+.info p{margin:2px 0 6px;color:var(--mute);font-size:13px}
+.chips{display:flex;flex-wrap:wrap;gap:4px}
+.chip{font-size:12px;border:1px solid var(--line);border-radius:99px;padding:1px 8px;color:var(--mute)}
+.chip.ed{border-color:var(--ink);color:var(--ink)}
+.chip.hero{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.side{display:flex;align-items:center;gap:10px}
+.sw{position:relative;display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;color:var(--mute);white-space:nowrap;min-height:44px}
+.sw input{position:absolute;opacity:0;width:1px;height:1px}
+.sw i{width:42px;height:24px;border-radius:99px;background:var(--red);position:relative;transition:background .2s;flex:none}
+.sw i::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .2s}
+.sw input:checked+i{background:var(--ok)}
+.sw input:checked+i::after{transform:translateX(18px)}
+.sw input:focus-visible+i{outline:2px solid var(--ink);outline-offset:2px}
+.sw span{width:5.5em}
+.empty{padding:50px 0;text-align:center;color:var(--mute)}
+dialog{width:min(640px,94vw);background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:0}
+dialog::backdrop{background:#000c}
+.dh{display:grid;grid-template-columns:160px minmax(0,1fr);gap:14px;padding:18px;border-bottom:1px solid var(--line)}
+.dh img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:3px}
+.dh h2{margin:0;font-size:18px;color:var(--ink)}
+.dh p{margin:4px 0 0;color:var(--mute);font-size:13px;overflow-wrap:anywhere}
+form{display:grid;gap:14px;padding:18px}
+label{display:grid;gap:4px;font-size:13px;color:var(--mute)}
+fieldset{border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:0}
+legend{font-size:13px;color:var(--mute);padding:0 4px}
+.cks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 12px}
+.cks label{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--text);min-height:36px}
+.cks input{width:18px;height:18px;accent-color:var(--ink)}
+.line{display:flex;flex-wrap:wrap;gap:16px;align-items:center}
+.line label{display:flex;align-items:center;gap:8px;color:var(--text);font-size:15px}
+.fa{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;padding:0 18px 18px}
+.help{border-top:1px solid var(--line);margin-top:30px;padding-block:24px;color:var(--mute);font-size:14px;max-width:80ch}
+.help b{color:var(--text)}
+.fl{display:flex;gap:8px}.fl input{flex:1}
+.stl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:8px}
+.stl figure{position:relative;margin:0}.stl img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:3px;background:var(--panel)}
+.stl button{position:absolute;top:4px;right:4px;min-height:28px;min-width:28px;padding:0;justify-content:center;background:#000c}
+.stl:empty::before{content:"Aucun still pour ce projet.";color:var(--mute);font-size:13px;grid-column:1/-1}
+.cats{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.cat{font:inherit;font-size:12px;letter-spacing:.02em;text-transform:uppercase;min-height:30px;padding:0 10px;border-radius:99px;border:1px dashed var(--line);background:none;color:var(--mute);cursor:pointer}
+.cat:hover{border-color:var(--ink);color:var(--ink)}
+.cat[aria-pressed=true]{background:var(--ink);border:1px solid var(--ink);color:var(--bg);font-weight:600}
+.cat.sub{font-size:11px;min-height:26px}
+.cats .sep{width:1px;background:var(--line);margin:0 4px}
+.chip.add{border-color:var(--ok);color:var(--ok)}
+.danger{color:var(--red);border-color:var(--red)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:99px;font-weight:600;font-size:14px;z-index:60}
+textarea{width:100%;height:220px;font:12px/1.4 ui-monospace,monospace;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px}
+@media(max-width:700px){.row{grid-template-columns:24px 96px minmax(0,1fr)}.side{grid-column:2/-1;justify-content:space-between}.bulk{margin-left:0}.dh{grid-template-columns:minmax(0,1fr)}.cks{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>Admin<small>Sacha Wiernik</small></h1>
+    <div class="acts">
+      <button type="button" class="primary" id="add">+ Ajouter un film</button>
+      <a class="btn" href="index.html#apercu" target="_blank" rel="noopener">Aperçu du site</a>
+      <button type="button" id="undo">Annuler les changements</button>
+      <button type="button" id="copy">Copier</button>
+      <button type="button" id="export">Exporter contenu.js</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="stats" id="stats"></div>
+  <div class="tools">
+    <input type="search" id="q" placeholder="Rechercher un titre, un client, un réalisateur…" aria-label="Rechercher">
+    <select id="fcat" aria-label="Catégorie"></select>
+    <select id="fstate" aria-label="État">
+      <option value="all">Tous les états</option><option value="on">En ligne</option><option value="off">Hors ligne</option><option value="ed">Modifiés</option><option value="add">Ajoutés</option>
+    </select>
+    <div class="bulk"><label class="line"><input type="checkbox" id="all"> Tout cocher</label><span id="nsel">0 sélectionné</span>
+      <button type="button" id="boff">Mettre hors ligne</button><button type="button" id="bon">Remettre en ligne</button></div>
+  </div>
+  <ul class="rows" id="rows"></ul>
+
+  <div class="help">
+    <p><b>Comment publier.</b> Vos changements sont gardés dans ce navigateur et visibles tout de suite avec « Aperçu du site ». Pour les mettre en ligne, cliquez sur « Exporter contenu.js » puis remplacez le fichier <b>contenu.js</b> du site par celui téléchargé, au même endroit que index.html.</p>
+    <p id="media"></p>
+    <p><b>Vidéos.</b> Collez un lien Vimeo ou YouTube, ou un lien direct vers un fichier .mp4. Vous pouvez aussi choisir un fichier : il sera nommé media/… et il faudra l'envoyer dans le dossier <b>media</b> du dépôt GitHub. Pour une vidéo YouTube, la vignette est trouvée automatiquement.</p>
+    <p>Les films hors ligne ne sont pas supprimés : ils restent ici et peuvent être remis en ligne à tout moment.</p>
+  </div>
+</main>
+
+<dialog id="ed" aria-labelledby="edt">
+  <div class="dh"><img id="edi" alt=""><div><h2 id="edt"></h2><p id="edk"></p></div></div>
+  <form id="form" method="dialog" onsubmit="return false">
+    <div class="line">
+      <label class="sw"><input type="checkbox" id="e_on"><i></i><span id="e_ons">En ligne</span></label>
+      <label><input type="radio" name="hero" id="e_hero"> Film d'ouverture du site</label>
+    </div>
+    <label>Titre<input type="text" id="e_t"></label>
+    <label>Vidéo : lien Vimeo, YouTube ou .mp4<span class="fl"><input type="text" id="e_v" placeholder="https://vimeo.com/123456789"><button type="button" data-file="e_v" data-accept="video/mp4,video/webm">Fichier…</button></span></label>
+    <label>Image de la vignette<span class="fl"><input type="text" id="e_i" placeholder="Lien d'une image (vide pour YouTube)"><button type="button" data-file="e_i" data-accept="image/*">Fichier…</button></span></label>
+    <label>Client / marque<input type="text" id="e_c"></label>
+    <label>Réalisation<input type="text" id="e_d"></label>
+    <label>Production<input type="text" id="e_p"></label>
+    <label>Projet (regroupe les films dans la galerie)<input type="text" id="e_g" list="projects"></label>
+    <datalist id="projects"></datalist>
+    <fieldset><legend>Catégories</legend><div class="cks" id="e_k"></div></fieldset>
+    <fieldset><legend>Stills du projet (images affichées dans la visionneuse du projet)</legend>
+      <div class="stl" id="e_st"></div>
+      <div class="fl"><input type="text" id="e_stu" placeholder="Lien d'une image"><button type="button" id="e_sta">Ajouter</button><button type="button" data-file="stills" data-accept="image/*">Fichiers…</button></div>
+    </fieldset>
+  </form>
+  <div class="fa"><button type="button" class="danger" id="e_del" hidden>Supprimer ce film</button><button type="button" id="e_reset">Revenir à l'original</button><button type="button" id="e_cancel">Annuler</button><button type="button" class="primary" id="e_save">Enregistrer</button></div>
+</dialog>
+<input type="file" id="fp" hidden>
+
+<dialog id="cp" aria-label="Contenu à copier"><form method="dialog"><label>Contenu de contenu.js, à coller dans le fichier<textarea id="cpt" readonly></textarea></label><div class="fa" style="padding:0"><button>Fermer</button></div></form></dialog>
+
+<script src="films.js"></script>
+<script src="contenu.js"></script>
+<script>
+{
+const CATS=['featured','narrative','music video','commercial','beauty / fashion','comedy','food','director + dop','flashback','feature film','serie','documentary','short film'];
+const FIELDS=['t','c','d','p','g','v','i'];
+const keyOf=f=>(f.v.split('/').pop()||'').replace(/\.mp4$/,'');
+const BASE=(window.FILMS||[]).map(f=>({...f,key:keyOf(f)}));
+const BB=Object.fromEntries(BASE.map(f=>[f.key,f]));
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+const clone=o=>JSON.parse(JSON.stringify(o));
+const fix=d=>({hero:'',...d,films:d.films||{},ajouts:d.ajouts||[],stills:d.stills||{}});
+const PUBS=JSON.stringify(fix(clone(window.CONTENU||{})));
+let D;try{D=JSON.parse(localStorage.getItem('sw-admin-draft'))}catch(_){}
+D=fix(D&&typeof D==='object'?D:JSON.parse(PUBS));
+const save=()=>{try{localStorage.setItem('sw-admin-draft',JSON.stringify(D))}catch(_){}};
+const ytId=u=>(String(u||'').match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([\w-]{11})/)||[])[1];
+const PREV={};const src=u=>PREV[u]||u||'';
+const thumb=f=>src(f.i)||(ytId(f.v)?'https://img.youtube.com/vi/'+ytId(f.v)+'/hqdefault.jpg':'');
+const all=()=>[...D.ajouts.map(a=>({...a,added:true})),...BASE];
+const find=k=>D.ajouts.find(a=>a.key===k);
+const cur=o=>o.added?o:{...o,...(D.films[o.key]||{})};
+const isOff=o=>o.added?!!o.off:!!(D.films[o.key]||{}).off;
+const isEd=o=>!o.added&&Object.keys(D.films[o.key]||{}).some(k=>k!=='off');
+function setPatch(key,patch){
+  const a=find(key);
+  if(a){Object.assign(a,patch);if(!a.off)delete a.off;save();return}
+  const o=BB[key],p={...(D.films[key]||{}),...patch};
+  for(const k of FIELDS)if(k in p&&(p[k]??'')===(o[k]??''))delete p[k];
+  if('k' in p&&JSON.stringify(p.k)===JSON.stringify(o.k))delete p.k;
+  if(!p.off)delete p.off;
+  if(Object.keys(p).length)D.films[key]=p;else delete D.films[key];
+  save();
+}
+const toast=m=>{const e=document.createElement('div');e.className='toast';e.textContent=m;document.body.appendChild(e);setTimeout(()=>e.remove(),2600)};
+
+/* catégories cliquables dans la liste */
+const MAIN=[['featured','Featured'],['narrative','Narrative'],['commercial','Commercial'],['music video','Music video'],['director + dop','Director + DoP']];
+const SUB={narrative:[['feature film','Feature film'],['serie','Serie'],['documentary','Documentary'],['short film','Short film']],commercial:[['beauty / fashion','Beauty + fashion'],['comedy','Comedy'],['food','Food'],['flashback','Flashback']]};
+function catsRow(f){const k=f.k||[],b=(c,l,cls)=>`<button type="button" class="cat${cls}" data-cat="${esc(c)}" aria-pressed="${k.includes(c)}">${esc(l)}</button>`;
+  let h=MAIN.map(([c,l])=>b(c,l,'')).join('');
+  for(const m of ['narrative','commercial'])if(k.includes(m))h+='<span class="sep"></span>'+SUB[m].map(([c,l])=>b(c,l,' sub')).join('');
+  return `<div class="cats" role="group" aria-label="Catégories">${h}</div>`}
+function toggleCat(key,c){
+  const o=all().find(x=>x.key===key),k=[...(cur(o).k||[])];
+  let n=k.includes(c)?k.filter(x=>x!==c):[...k,c];
+  if(!k.includes(c)){for(const m in SUB)if(SUB[m].some(s=>s[0]===c)&&!n.includes(m))n.push(m)}
+  else if(SUB[c]){const subs=SUB[c].map(s=>s[0]);n=n.filter(x=>!subs.includes(x))}
+  if(!n.length){toast('Un film doit garder au moins une catégorie');return}
+  const order=[...MAIN.map(x=>x[0]),...Object.values(SUB).flat().map(x=>x[0])];
+  n.sort((a,b)=>order.indexOf(a)-order.indexOf(b));
+  setPatch(key,{k:n});draw();
+}
+
+/* filtres */
+const fcat=document.getElementById('fcat');
+fcat.innerHTML='<option value="all">Toutes les catégories</option>'+CATS.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join('');
+const q=document.getElementById('q'),fstate=document.getElementById('fstate');
+[q,fcat,fstate].forEach(e=>e.addEventListener('input',draw));
+const sel=new Set();
+let shown=[];
+
+function draw(){
+  const s=norm(q.value.trim()),c=fcat.value,st=fstate.value;
+  shown=all().filter(o=>{const f=cur(o);
+    if(c!=='all'&&!(f.k||[]).includes(c))return false;
+    if(st==='on'&&isOff(o)||st==='off'&&!isOff(o)||st==='ed'&&!isEd(o)||st==='add'&&!o.added)return false;
+    return !s||norm([f.t,f.c,f.d,f.p,f.g].join(' ')).includes(s)});
+  document.getElementById('rows').innerHTML=shown.length?shown.map(o=>{const f=cur(o),off=isOff(o),nst=(D.stills[f.g||f.t]||[]).length;
+    return `<li class="row${off?' off':''}" data-k="${esc(o.key)}">
+    <input type="checkbox" class="pick" aria-label="Sélectionner ${esc(f.t)}" ${sel.has(o.key)?'checked':''}>
+    <img class="th" loading="lazy" src="${esc(thumb(f))}" alt="" data-act="edit">
+    <div class="info"><h3>${esc(f.t)}</h3><p>${esc([f.c,f.d&&'Réal. '+f.d,f.p].filter(Boolean).join(', '))||'Aucune information'} · Projet : ${esc(f.g||f.t)}${nst?` · ${nst} still${nst>1?'s':''}`:''}</p>
+    <div class="chips">${D.hero===o.key?'<span class="chip hero">Film d\'ouverture</span>':''}${o.added?'<span class="chip add">Ajouté</span>':''}${isEd(o)?'<span class="chip ed">Modifié</span>':''}</div>${catsRow(f)}</div>
+    <div class="side"><label class="sw"><input type="checkbox" class="tog" ${off?'':'checked'}><i></i><span>${off?'Hors ligne':'En ligne'}</span></label><button type="button" data-act="edit">Modifier</button></div></li>`}).join('')
+    :'<li class="empty">Aucun film ne correspond.</li>';
+  stats();
+}
+function mediaList(){const out=new Set();JSON.stringify(D).replace(/"(media\/[^"]+)"/g,(m,x)=>out.add(x));return [...out]}
+function stats(){
+  const A=all(),off=A.filter(isOff).length,ed=A.filter(isEd).length;
+  const dirty=JSON.stringify(D)!==PUBS;
+  document.getElementById('stats').innerHTML=`<span><b>${A.length-off}</b>en ligne</span><span><b>${off}</b>hors ligne</span><span><b>${D.ajouts.length}</b>ajoutés</span><span><b>${ed}</b>modifiés</span><span><b>${shown.length}</b>affichés</span>${dirty?'<span class="dirty">Changements non publiés : pensez à exporter contenu.js</span>':'<span>Tout est publié</span>'}`;
+  document.getElementById('nsel').textContent=sel.size+(sel.size>1?' sélectionnés':' sélectionné');
+  const ml=mediaList();
+  document.getElementById('media').innerHTML=ml.length?`<b>Fichiers à envoyer dans le dossier media du dépôt :</b> ${ml.map(m=>esc(m.slice(6))).join(', ')}`:'';
+}
+
+const rows=document.getElementById('rows');
+rows.addEventListener('change',e=>{
+  const li=e.target.closest('.row');if(!li)return;const k=li.dataset.k;
+  if(e.target.classList.contains('tog')){setPatch(k,{off:!e.target.checked});draw()}
+  if(e.target.classList.contains('pick')){e.target.checked?sel.add(k):sel.delete(k);stats()}
+});
+rows.addEventListener('click',e=>{const cb=e.target.closest('[data-cat]');if(cb){toggleCat(cb.closest('.row').dataset.k,cb.dataset.cat);return}const a=e.target.closest('[data-act=edit]');if(a)openEd(a.closest('.row').dataset.k)});
+document.getElementById('all').addEventListener('change',e=>{shown.forEach(o=>e.target.checked?sel.add(o.key):sel.delete(o.key));draw()});
+const bulk=off=>{if(!sel.size){toast('Cochez d\'abord des films');return}sel.forEach(k=>setPatch(k,{off}));toast(sel.size+' film'+(sel.size>1?'s':'')+(off?' mis hors ligne':' remis en ligne'));sel.clear();document.getElementById('all').checked=false;draw()};
+document.getElementById('boff').onclick=()=>bulk(true);
+document.getElementById('bon').onclick=()=>bulk(false);
+
+/* édition et ajout */
+const ed=document.getElementById('ed');let ek='',ST=[];
+const $=id=>document.getElementById(id);
+$('e_k').innerHTML=CATS.map(c=>`<label><input type="checkbox" value="${esc(c)}"> ${esc(c)}</label>`).join('');
+const on=$('e_on'),ons=$('e_ons');
+on.addEventListener('change',()=>{ons.textContent=on.checked?'En ligne':'Hors ligne'});
+function drawSt(){$('e_st').innerHTML=ST.map((u,i)=>`<figure><img src="${esc(src(u))}" alt="Still ${i+1}"><button type="button" data-rm="${i}" aria-label="Retirer ce still">×</button></figure>`).join('')}
+$('e_st').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(b){ST.splice(+b.dataset.rm,1);drawSt()}});
+$('e_sta').onclick=()=>{const u=$('e_stu').value.trim();if(!u)return;ST.push(u);$('e_stu').value='';drawSt()};
+function fill(f,off){
+  for(const k of FIELDS)$('e_'+k).value=f[k]||'';
+  $('e_k').querySelectorAll('input').forEach(i=>{i.checked=(f.k||[]).includes(i.value)});
+  on.checked=!off;ons.textContent=off?'Hors ligne':'En ligne';
+  ST=[...(D.stills[f.g||f.t]||[])];drawSt();
+  $('edi').src=thumb(f);
+}
+function projects(){$('projects').innerHTML=[...new Set(all().map(f=>cur(f).g).filter(Boolean))].map(g=>`<option value="${esc(g)}">`).join('')}
+function openEd(k){
+  ek=k;const o=all().find(x=>x.key===k),f=cur(o);
+  $('edt').textContent=f.t;$('edk').textContent=o.added?'Film ajouté depuis l\'admin':'Titre d\'origine : '+BB[k].t;
+  fill(f,isOff(o));$('e_hero').checked=D.hero===k;
+  $('e_del').hidden=!o.added;$('e_reset').hidden=!!o.added;delete $('e_del').dataset.arm;$('e_del').textContent='Supprimer ce film';
+  projects();ed.showModal();
+}
+$('add').onclick=()=>{
+  ek='';$('edt').textContent='Nouveau film';$('edk').textContent='Remplissez au moins le titre, la vidéo et une catégorie.';
+  fill({t:'',k:['commercial']},false);$('e_hero').checked=false;$('e_del').hidden=true;$('e_reset').hidden=true;
+  projects();ed.showModal();$('e_t').focus();
+};
+$('e_i').addEventListener('change',()=>{$('edi').src=thumb({i:$('e_i').value.trim(),v:$('e_v').value.trim()})});
+$('e_v').addEventListener('change',()=>{$('edi').src=thumb({i:$('e_i').value.trim(),v:$('e_v').value.trim()})});
+$('e_reset').onclick=()=>{fill(BB[ek],false)};
+$('e_cancel').onclick=()=>ed.close();
+$('e_del').onclick=()=>{const b=$('e_del');if(!b.dataset.arm){b.dataset.arm=1;b.textContent='Confirmer la suppression';return}
+  D.ajouts=D.ajouts.filter(a=>a.key!==ek);if(D.hero===ek)D.hero='';save();ed.close();draw();toast('Film supprimé')};
+$('e_save').onclick=()=>{
+  const p={};for(const k of FIELDS)p[k]=$('e_'+k).value.trim();
+  if(!p.t){toast('Le titre ne peut pas être vide');return}
+  if(!p.v){toast('Ajoutez une vidéo (lien ou fichier)');return}
+  if(!p.i&&!ytId(p.v)){toast('Ajoutez une image de vignette');return}
+  if(!p.g)p.g=p.t;
+  p.k=CATS.filter(c=>$('e_k').querySelector(`input[value="${CSS.escape(c)}"]`).checked);
+  if(!p.k.length){toast('Choisissez au moins une catégorie');return}
+  p.off=!on.checked;
+  if(!ek){ek='ajout-'+Date.now().toString(36);D.ajouts.unshift({key:ek,...p});if(!p.off)delete D.ajouts[0].off}
+  else if(find(ek)){const a=find(ek);for(const k of FIELDS)a[k]=p[k];a.k=p.k;setPatch(ek,{off:p.off})}
+  else{D.films[ek]={};setPatch(ek,p)}
+  if(ST.length)D.stills[p.g]=ST;else delete D.stills[p.g];
+  if($('e_hero').checked)D.hero=ek;else if(D.hero===ek)D.hero='';
+  save();ed.close();draw();toast('Enregistré');
+};
+
+/* fichiers : nommés media/…, à envoyer dans le dossier media du dépôt */
+const fp=$('fp');let ftarget='';
+document.addEventListener('click',e=>{const b=e.target.closest('[data-file]');if(!b)return;ftarget=b.dataset.file;fp.accept=b.dataset.accept;fp.multiple=ftarget==='stills';fp.value='';fp.click()});
+const clean=n=>n.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w.-]+/g,'-').toLowerCase();
+fp.addEventListener('change',()=>{
+  const fs=[...fp.files];if(!fs.length)return;
+  const paths=fs.map(f=>{const pth='media/'+clean(f.name);PREV[pth]=URL.createObjectURL(f);return pth});
+  if(ftarget==='stills'){ST.push(...paths);drawSt()}
+  else{$(ftarget).value=paths[0];$(ftarget).dispatchEvent(new Event('change'))}
+  toast('Pensez à envoyer '+(fs.length>1?'ces fichiers':'ce fichier')+' dans le dossier media du dépôt');
+});
+
+/* export */
+const content=()=>`/* Réglages du site, générés par admin.html le ${new Date().toLocaleString('fr-FR')}. */\nwindow.CONTENU=${JSON.stringify(D,null,1)};\n`;
+$('export').onclick=()=>{
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([content()],{type:'text/javascript'}));a.download='contenu.js';
+  document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);
+  toast('contenu.js téléchargé : remplacez le fichier du site');
+};
+$('copy').onclick=async()=>{
+  try{await navigator.clipboard.writeText(content());toast('Copié dans le presse-papiers')}
+  catch(_){$('cpt').value=content();$('cp').showModal()}
+};
+$('undo').onclick=()=>{
+  const b=$('undo');
+  if(!b.dataset.arm){b.dataset.arm=1;b.textContent='Confirmer l\'annulation';setTimeout(()=>{delete b.dataset.arm;b.textContent='Annuler les changements'},3000);return}
+  D=fix(JSON.parse(PUBS));try{localStorage.removeItem('sw-admin-draft')}catch(_){}
+  sel.clear();draw();toast('Retour à la version publiée');
+  delete b.dataset.arm;b.textContent='Annuler les changements';
+};
+draw();
+}
+</script>
+</body>
+</html>

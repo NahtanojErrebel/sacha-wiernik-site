@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sacha Wiernik, directeur de la photographie</title>
+<meta name="claude:search" content="Site portfolio d'un directeur de la photographie : une bobine plein écran, une galerie de projets en mosaïque à trier par catégorie, avec visionneuse d'images et lecteur vidéo. Fond noir de salle de projection, photogrammes 16/9, contact agence en bas de page. Aussi : showreel, book de chef opérateur.">
+<meta name="description" content="Sacha Wiernik, AFC, SBC — directeur de la photographie belge basé à Bruxelles. Fiction, publicité, clips. Représenté par kinou.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: le book d'un chef opérateur, feutré, l'image d'abord
+   IDEA la salle de projection et la planche contact: écran noir, photogrammes numérotés comme sur le bord de la pellicule
+   PICTURE une bobine plein cadre (L'Arène, DoP mood) qui tourne en boucle, puis la planche des films
+   COLOUR noir salle #0b0b0a, typo jaune #f6d32d, gris pellicule, un rouge de voyant tally #e5402f
+   TYPE Archivo étroit 800 pour le nom, Archivo 400 pour le texte
+   LAYOUT bobine pleine largeur, nom en bas à gauche; filtres; grille 3/2/1 colonnes; bio et contact en bandes */
+:root{color-scheme:dark;--bg:#0b0b0a;--panel:#151513;--line:#2a2926;--ink:#f6d32d;--mute:#b5a253;--red:#e5402f}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;font-variation-settings:"wdth" 100;overflow-x:clip}
+a{color:inherit}
+img,video{max-width:100%;display:block}
+.wrap{max-width:1440px;margin:0 auto;padding-inline:max(4vw,16px)}
+header.top{position:fixed;inset:0 0 auto;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px max(4vw,16px);background:linear-gradient(#0b0b0acc,#0b0b0a00);transition:background .3s}
+header.top.solid{background:#0b0b0aee;backdrop-filter:blur(8px)}
+.mark{font-weight:800;font-stretch:70%;font-size:19px;letter-spacing:-.01em;text-decoration:none;white-space:nowrap}
+.mark i{font-style:normal;color:var(--red)}
+.lang{display:inline-flex;align-items:center;margin-left:6px}
+.lang button{font:inherit;font-size:14px;color:var(--mute);background:none;border:0;padding:8px 5px;min-height:40px;cursor:pointer}
+.lang button+button::before{content:"/";margin-right:8px;color:var(--mute)}
+.lang button[aria-pressed=true]{color:var(--ink);font-weight:700}
+.prev-badge{position:fixed;z-index:50;left:50%;bottom:16px;transform:translateX(-50%);background:var(--red);color:#fff;font-size:14px;padding:8px 16px;border-radius:99px}
+nav{display:flex;flex-wrap:wrap;gap:4px 22px;font-size:15px}
+nav a{text-decoration:none;color:var(--mute);padding:8px 0}
+nav a:hover,nav a:focus-visible{color:var(--ink)}
+.hero{position:relative;height:min(92svh,980px);min-height:460px;overflow:hidden;background:#000}
+.hero video,.hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scale(var(--hz,1))}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#0000 45%,#0b0b0a 100%),linear-gradient(90deg,#0b0b0a99,#0000 55%)}
+.hero .cap{position:absolute;z-index:2;left:0;right:0;bottom:clamp(24px,5vw,64px)}
+h1{margin:0;font-weight:800;font-stretch:62%;font-size:clamp(64px,13vw,196px);line-height:.86;letter-spacing:-.02em;text-transform:uppercase}
+.role{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px;margin-top:18px;font-size:clamp(16px,1.6vw,20px)}
+.role b{font-weight:600}
+.role span{color:var(--mute)}
+.rec{display:inline-flex;align-items:center;gap:8px;font-size:14px;color:var(--mute)}
+.rec::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--red);animation:blink 1.6s steps(2) infinite}
+@keyframes blink{50%{opacity:.25}}
+.bar{position:sticky;top:52px;z-index:10;background:var(--bg);border-bottom:1px solid var(--line)}
+.bar .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 24px;padding-block:12px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px}
+.cats{flex:1 1 100%;order:3;display:flex;flex-wrap:wrap;align-items:center;margin-top:2px}
+.cats button{font:inherit;text-transform:uppercase;letter-spacing:.02em;font-size:clamp(14px,1.15vw,16px);font-weight:300;color:var(--ink);background:none;border:0;padding:10px 0;min-height:44px;cursor:pointer}
+.cats button+button::before{content:"/";display:inline-block;margin:0 clamp(12px,2.6vw,40px);font-weight:300}
+.cats button[aria-pressed=true]{font-weight:700}
+.subs{order:4;margin-top:-6px}
+.subs[hidden]{display:none}
+.subs button{font-size:clamp(13px,1vw,14px)}
+.cats button:hover span{text-decoration:underline;text-underline-offset:4px}
+.tabs button{font:inherit;font-size:15px;color:var(--mute);background:none;border:1px solid var(--line);border-radius:99px;padding:9px 16px;min-height:44px;cursor:pointer}
+.tabs button sup{font-size:12px;margin-left:4px;vertical-align:0;opacity:.7}
+.tabs button:hover{color:var(--ink)}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.search{flex:0 1 300px;font:inherit;font-size:16px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:99px;padding:10px 18px;min-height:44px}
+.search::placeholder{color:var(--mute)}
+:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.sheet{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(18px,2.2vw,32px) clamp(14px,1.6vw,24px);padding-block:clamp(28px,4vw,56px)}
+.card{all:unset;display:block;cursor:pointer;position:relative}
+.frame{position:relative;aspect-ratio:16/9;overflow:hidden;background:var(--panel);border-radius:2px}
+.frame img,.frame video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .6s ease,opacity .4s}
+.frame video{opacity:0}
+.frame video.on{opacity:1}
+.card:hover .frame img{transform:scale(var(--zz,1.04))}
+.frame .play{position:absolute;right:10px;bottom:10px;width:40px;height:40px;border-radius:50%;background:#0b0b0acc;display:grid;place-items:center;opacity:0;transition:opacity .3s}
+.card:hover .play,.card:focus-visible .play{opacity:1}
+.meta{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding-top:12px}
+.meta h3{margin:0;font-size:17px;font-weight:600;line-height:1.25}
+.meta .n{font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
+.meta p{grid-column:1/-1;margin:0;font-size:14px;color:var(--mute)}
+.empty{grid-column:1/-1;color:var(--mute);padding:60px 0;text-align:center}
+.band{border-top:1px solid var(--line);padding-block:clamp(48px,7vw,104px)}
+h2{margin:0 0 24px;font-weight:800;font-stretch:62%;font-size:clamp(40px,5.5vw,72px);line-height:.95;letter-spacing:-.01em;text-transform:uppercase}
+.about{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(28px,5vw,80px)}
+.about .lead{font-size:clamp(20px,2vw,26px);line-height:1.35;max-width:30ch;margin:0 0 24px}
+.links{display:flex;flex-wrap:wrap;gap:10px}
+.links a{text-decoration:none;border:1px solid var(--line);border-radius:99px;padding:10px 18px;font-size:15px}
+.links a:hover{border-color:var(--ink)}
+/* pages À propos et Contact */
+.page{border-top:0;min-height:calc(100svh - 70px);padding-top:clamp(110px,12vw,170px)}
+body:not([data-page=home]) .home,body:not([data-page=apropos]) #apropos,body:not([data-page=contact]) #contact{display:none}
+nav a[aria-current=page]{color:var(--ink);font-weight:700}
+.who h4{margin:0 0 10px;font-size:14px;font-weight:500;color:var(--mute)}
+.who ul{list-style:none;margin:0;padding:0;columns:2;column-gap:28px}
+.who li{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--line);break-inside:avoid;font-size:15px}
+.team{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px 24px}
+.team div{border-top:1px solid var(--line);padding-top:12px;font-size:15px}
+.team small{display:block;font-size:13px;color:var(--mute);margin-bottom:4px}
+.team b{display:block;font-size:19px;font-weight:600;margin-bottom:4px}
+.team a{display:block;text-decoration:none;color:var(--mute);overflow-wrap:anywhere}
+.team a:hover{color:var(--ink)}
+.agency{display:flex;flex-wrap:wrap;justify-content:space-between;gap:16px;margin-top:40px;color:var(--mute);font-size:15px}
+footer{border-top:1px solid var(--line);padding-block:24px;color:var(--mute);font-size:13px}
+footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px}
+.gal{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(10px,1.2vw,18px);padding-block:clamp(28px,4vw,56px)}
+.gal[hidden],.sheet[hidden]{display:none}
+.pc{all:unset;position:relative;display:block;cursor:pointer;aspect-ratio:2.35/1;overflow:hidden;background:var(--panel);border-radius:2px}
+.pc .mos{position:absolute;inset:0;display:grid;gap:3px;background:var(--bg)}
+.pc .mos.m2{grid-template-columns:1fr 1fr}
+.pc .mos.m3{grid-template-columns:2fr 1fr;grid-template-rows:1fr 1fr}.pc .mos.m3 img:first-child{grid-row:span 2}
+.pc .mos.m4{grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr}
+.pc img{width:100%;height:100%;object-fit:cover;transition:transform .6s ease}
+.pc video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .4s}
+.pc video.on{opacity:1}
+.pc:hover img{transform:scale(1.05)}
+.pc .lab{position:absolute;left:0;right:0;bottom:0;padding:28px 14px 12px;background:linear-gradient(#0000,#000c);display:flex;justify-content:space-between;align-items:end;gap:10px}
+.pc b{font-weight:800;font-stretch:70%;font-size:clamp(18px,1.6vw,24px);line-height:1.05;text-transform:uppercase}
+.pc .lab span{font-size:13px;color:var(--mute);white-space:nowrap}
+#pj{width:min(1400px,96vw)}
+.pjh{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px 20px;padding:14px 16px;background:var(--bg)}
+.pjh h3{margin:0;font-weight:800;font-stretch:62%;font-size:clamp(28px,3.4vw,44px);line-height:1;text-transform:uppercase}
+.pjh p{margin:4px 0 0;color:var(--mute);font-size:14px}
+.pjh nav{gap:8px}
+.pjh button,.slide button{font:inherit;font-size:15px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:99px;min-height:44px;min-width:44px;padding:0 16px;cursor:pointer}
+.pjh button:hover,.slide button:hover{border-color:var(--ink)}
+.strip{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;background:#000;scrollbar-width:thin}
+.slide{flex:0 0 100%;scroll-snap-align:center;position:relative;margin:0}
+.slide .im{aspect-ratio:16/9;max-height:74svh;width:100%;overflow:hidden;cursor:pointer}
+.slide img{width:100%;height:100%;object-fit:cover}
+.slide figcaption{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 16px;padding:12px 16px;background:var(--bg)}
+.slide figcaption b{font-size:17px;font-weight:600}
+.slide figcaption span{display:block;color:var(--mute);font-size:14px}
+.slide .no{color:var(--mute);font-size:13px;font-variant-numeric:tabular-nums}
+@media(max-width:600px){.gal{gap:8px}.pc .lab{padding:18px 8px 6px}.pc b{font-size:13px}.pc .lab span{display:none}}
+dialog{width:min(1280px,96vw);max-height:96svh;padding:0;border:0;background:#000;color:var(--ink);overflow:visible}
+dialog::backdrop{background:#000000ee}
+dialog .embed{position:relative;width:100%;aspect-ratio:16/9;max-height:78svh;background:#000}
+dialog .embed iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+dialog .embed[hidden],dialog video[hidden]{display:none}
+.slide.still figcaption b{color:var(--mute);font-weight:400}
+dialog video{width:100%;max-height:78svh;background:#000;aspect-ratio:16/9}
+.lb{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px;padding:14px 4px 4px;background:var(--bg)}
+.lb h3{margin:0;font-size:clamp(18px,2vw,22px);font-weight:600}
+.lb p{margin:2px 0 0;color:var(--mute);font-size:14px}
+.lb nav{gap:8px}
+.lb button{font:inherit;font-size:15px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:99px;min-height:44px;min-width:44px;padding:0 16px;cursor:pointer}
+.lb button:hover{border-color:var(--ink)}
+@media(max-width:980px){.sheet{grid-template-columns:repeat(2,minmax(0,1fr))}.about{grid-template-columns:minmax(0,1fr)}.team{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.sheet{grid-template-columns:minmax(0,1fr)}.who ul{columns:1}.team{grid-template-columns:minmax(0,1fr)}.search{flex:1 1 100%}.bar{position:static}nav{gap:4px 14px}.hero{height:78svh}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.rec::before{animation:none}.frame img{transition:none}}
+</style>
+</head>
+<body data-page="home">
+<header class="top" id="top">
+  <a class="mark" href="#">Sacha Wiernik<i>.</i></a>
+  <nav aria-label="Sections"><a href="#films" data-i="nGal">Work</a><a href="#apropos" data-i="nAbout">À propos</a><a href="#contact">Contact</a><span class="lang" role="group" aria-label="Langue / Language"><button type="button" data-l="fr">FR</button><button type="button" data-l="en">EN</button></span></nav>
+</header>
+
+<section class="hero home" aria-label="Bobine">
+  <img id="heroImg" alt="">
+  <video id="heroVid" muted loop playsinline autoplay preload="auto" aria-hidden="true"></video>
+  <div class="cap wrap">
+    <h1>Sacha<br>Wiernik</h1>
+    <div class="role"><b data-i="role">Directeur de la photographie</b><span>AFC · SBC</span><span data-i="city">Bruxelles</span><span class="rec" id="heroCap"></span></div>
+  </div>
+</section>
+
+<main id="films" class="home">
+  <div class="bar">
+    <div class="wrap">
+      <div class="cats" role="group" aria-label="Catégories" id="tabs"></div>
+      <div class="cats subs" role="group" aria-label="Sous-catégories" id="subs" hidden></div>
+    </div>
+  </div>
+  <div class="wrap"><div class="gal" id="gal"></div><div class="sheet" id="sheet" hidden></div></div>
+</main>
+
+<section class="band page" id="apropos">
+  <div class="wrap about">
+    <div>
+      <h2 data-i="nAbout">À propos</h2>
+      <p class="lead" data-i="lead">Directeur de la photographie belge basé à Bruxelles, membre de l'AFC et de la SBC. Séries, longs métrages, courts, clips et publicités.</p>
+      <div class="links">
+        <a href="https://www.imdb.com/name/nm0921537/" target="_blank" rel="noopener">IMDb</a>
+        <a href="https://www.instagram.com/sachawiernik/" target="_blank" rel="noopener">Instagram</a>
+        <a href="https://www.sachawiernik.com/" target="_blank" rel="noopener">sachawiernik.com</a>
+      </div>
+    </div>
+    <div>
+      <div class="who"><h4 data-i="who">Réalisateurs avec qui il a le plus tourné</h4><ul id="dirs"></ul></div>
+    </div>
+  </div>
+</section>
+
+<section class="band page" id="contact">
+  <div class="wrap">
+    <h2>Contact</h2>
+    <div class="team">
+      <div><small data-i="rCom">Publicité</small><b>Annelyse</b><a href="mailto:annelyse@kinou.fr">annelyse@kinou.fr</a><a href="tel:+33611705113">+33 6 11 70 51 13</a></div>
+      <div><small data-i="rMv">Clips &amp; publicité</small><b>John</b><a href="mailto:john@kinou.fr">john@kinou.fr</a><a href="tel:+33781473484">+33 7 81 47 34 84</a></div>
+      <div><small data-i="rNar">Fiction</small><b>Elisabeth</b><a href="mailto:elisabeth@kinou.fr">elisabeth@kinou.fr</a><a href="tel:+33612619650">+33 6 12 61 96 50</a></div>
+      <div><small data-i="rNar">Fiction</small><b>Kinou</b><a href="mailto:kinouk@gmail.com">kinouk@gmail.com</a><a href="tel:+33609697457">+33 6 09 69 74 57</a></div>
+      <div><small data-i="rInt">UK / International &amp; fiction</small><b>Stéphanie</b><a href="mailto:stephanie@kinou.fr">stephanie@kinou.fr</a><a href="tel:+33612955148">+33 6 12 95 51 48</a></div>
+    </div>
+    <div class="agency"><span data-i="agency">Représenté par <a href="https://kinou-4tv.pages.dev/" target="_blank" rel="noopener">kinou</a>, agence de directeurs de la photographie</span><span>57, bd Richard Lenoir, 75011 Paris</span></div>
+  </div>
+</section>
+
+<footer><div class="wrap"><span>© Sacha Wiernik, AFC, SBC</span><span data-i="rights">Images © leurs ayants droit respectifs</span></div></footer>
+
+<dialog id="pj" aria-labelledby="pjt">
+  <div class="pjh"><div><h3 id="pjt"></h3><p id="pjm"></p></div><nav><button id="pprev" aria-label="Image précédente">←</button><button id="pnext" aria-label="Image suivante">→</button><button id="pclose" data-i="close">Fermer</button></nav></div>
+  <div class="strip" id="strip" tabindex="0"></div>
+</dialog>
+<dialog id="lb" aria-label="Lecteur">
+  <video id="lbv" controls playsinline></video>
+  <div class="embed" id="lbe" hidden></div>
+  <div class="lb">
+    <div><h3 id="lbt"></h3><p id="lbm"></p></div>
+    <nav><button id="prev" aria-label="Film précédent">←</button><button id="next" aria-label="Film suivant">→</button><button id="close" data-i="close">Fermer</button></nav>
+  </div>
+</dialog>
+
+<script src="films.js"></script>
+<script src="contenu.js"></script>
+<div class="prev-badge" id="apercu" hidden>Aperçu admin, non publié</div>
+<script>
+{
+const keyOf=f=>(f.v.split('/').pop()||'').replace(/\.mp4$/,'');
+let E=window.CONTENU||{};
+if(location.hash==='#apercu'){try{const d=JSON.parse(localStorage.getItem('sw-admin-draft'));if(d)E=d}catch(_){}document.getElementById('apercu').hidden=false}
+const EF=E.films||{};
+const ytId=u=>(String(u||'').match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([\w-]{11})/)||[])[1];
+const vmId=u=>(String(u||'').match(/vimeo\.com\/(?:video\/)?(\d+)/)||[])[1];
+const embedUrl=u=>{const y=ytId(u);if(y)return 'https://www.youtube-nocookie.com/embed/'+y+'?autoplay=1&rel=0';const v=vmId(u);return v?'https://player.vimeo.com/video/'+v+'?autoplay=1':''};
+const ADD=(E.ajouts||[]).map(a=>({z:1,vz:1,pv:'',c:'',d:'',p:'',k:['commercial'],...a,g:a.g||a.t,i:a.i||(ytId(a.v)?'https://img.youtube.com/vi/'+ytId(a.v)+'/hqdefault.jpg':'')}));
+const ST=E.stills||{};
+const F=[...ADD,...(window.FILMS||[]).map(f=>({...f,key:keyOf(f),...(EF[keyOf(f)]||{})}))].filter(f=>!f.off).map((f,i)=>({...f,id:i}));
+
+/* langues */
+const T={
+fr:{nGal:'Work',nFilms:'Films',nAbout:'À propos',role:'Directeur de la photographie',city:'Bruxelles',vProj:'Projets',search:'Rechercher un film, un réalisateur…',
+lead:"Directeur de la photographie belge basé à Bruxelles, membre de l'AFC et de la SBC. Séries, longs métrages, courts, clips et publicités.",who:'Réalisateurs avec qui il a le plus tourné',
+rCom:'Publicité',rMv:'Clips &amp; publicité',rNar:'Fiction',rInt:'UK / International &amp; fiction',agency:'Représenté par <a href="https://kinou-4tv.pages.dev/" target="_blank" rel="noopener">kinou</a>, agence de directeurs de la photographie',
+rights:'Images © leurs ayants droit respectifs',close:'Fermer',all:'Tout',play:'▶ Lire le film',dir:'Réal.',dirL:'Réalisation',prodL:'Production',film:'film',films:'films',
+noFilm:'Aucun film ne correspond à cette recherche.',noProj:'Aucun projet ne correspond à cette recherche.',fBook:'films dans ce book',fDirs:'réalisateurs',fMv:'clips musicaux',read:'Lire'},
+en:{nGal:'Work',nFilms:'Films',nAbout:'About',role:'Cinematographer',city:'Brussels',vProj:'Projects',search:'Search a film, a director…',
+lead:'Belgian cinematographer based in Brussels, member of the AFC and the SBC. Series, feature films, shorts, music videos and commercials.',who:'Directors he has worked with most',
+rCom:'Commercials',rMv:'Music videos &amp; commercials',rNar:'Narrative',rInt:'UK / International &amp; narrative',agency:'Represented by <a href="https://kinou-4tv.pages.dev/" target="_blank" rel="noopener">kinou</a>, cinematographers agency',
+rights:'Images © their respective owners',close:'Close',all:'All',play:'▶ Play film',dir:'Dir.',dirL:'Director',prodL:'Production',film:'film',films:'films',
+noFilm:'No film matches this search.',noProj:'No project matches this search.',fBook:'films in this portfolio',fDirs:'directors',fMv:'music videos',read:'Play'}};
+let lang='fr';try{lang=localStorage.getItem('sw-lang')||((navigator.language||'fr').startsWith('fr')?'fr':'en')}catch(_){}
+if(!T[lang])lang='fr';
+const t=k=>T[lang][k];
+const nf=n=>n+' '+(n>1?t('films'):t('film'));
+const SLATE='https://d1ko11x0ybxl0h.cloudfront.net/',OURS='https://d3toxii6rvamjf.cloudfront.net/';
+const mine=u=>u&&u.startsWith(SLATE)?OURS+u.slice(SLATE.length):u;
+const setSrc=(v,u)=>{v.dataset.orig=u;v.src=mine(u)};
+const fallback=e=>{const v=e.target;if(v.dataset.orig&&!v.dataset.fb&&v.src!==v.dataset.orig){v.dataset.fb=1;v.removeAttribute('crossorigin');const p=!v.paused||v.autoplay;v.src=v.dataset.orig;if(p)v.play().catch(()=>{})}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const CATS=[['featured','FEATURED'],['narrative','NARRATIVE'],['commercial','COMMERCIAL'],['music video','MUSIC VIDEO'],['director + dop','DIRECTOR + DOP']];
+const LABEL=Object.fromEntries(CATS);const COM=['commercial','comedy','food','beauty / fashion','flashback'];const inCat=(f,c)=>c==='commercial'?f.k.some(k=>COM.includes(k))&&!f.k.includes('narrative')&&!f.k.includes('music video'):f.k.includes(c);const SUBS={commercial:[['beauty / fashion','BEAUTY + FASHION'],['comedy','COMEDY'],['food','FOOD'],['flashback','FLASHBACK']],narrative:[['feature film','FEATURE FILM'],['serie','SERIE'],['documentary','DOCUMENTARY'],['short film','SHORT FILM']]};let sub='';const has=f=>inCat(f,cat)&&(!sub||!SUBS[cat]||f.k.includes(sub));
+let cat='featured',q='',list=F,view='proj',plist=F;
+
+/* bobine d'ouverture */
+const h=(E.hero&&F.find(f=>f.key===E.hero))||F.find(f=>f.pv)||F[0],hv=document.getElementById('heroVid'),hi=document.getElementById('heroImg');
+hi.src=h.i;document.getElementById('heroCap').textContent=[h.g||h.t,h.c].filter((x,i,a)=>x&&a.indexOf(x)===i).join(', ');document.querySelector('.hero').style.setProperty('--hz',h.vz);hv.addEventListener('error',fallback,true);
+if(!matchMedia('(prefers-reduced-motion: reduce)').matches){const hs=h.pv||(embedUrl(h.v)?'':h.v);if(hs){setSrc(hv,hs);hv.play().catch(()=>{})}else hv.remove()}
+else hv.remove();
+
+/* onglets */
+const count=k=>k==='all'?F.length:F.filter(f=>inCat(f,k)).length;
+const tabs=document.getElementById('tabs');
+const subs=document.getElementById('subs');
+const drawTabs=()=>{tabs.innerHTML=CATS.map(([k,l])=>`<button type="button" data-k="${k}" aria-pressed="${k===cat}"><span>${esc(l)}</span></button>`).join('');
+  subs.hidden=!SUBS[cat];
+  subs.innerHTML=(SUBS[cat]||[]).map(([k,l])=>`<button type="button" data-s="${k}" aria-pressed="${k===sub}" title="${nf(F.filter(f=>inCat(f,cat)&&f.k.includes(k)).length)}"><span>${esc(l)}</span></button>`).join('')};drawTabs();
+tabs.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cat=b.dataset.k;sub='';drawTabs();render()});
+subs.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;sub=sub===b.dataset.s?'':b.dataset.s;drawTabs();render()});
+/* page d'accueil : toujours FEATURED ; le logo y ramène */
+document.querySelector('.mark').addEventListener('click',()=>{cat='featured';sub='';drawTabs();render()});
+
+const norm=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+
+const sheet=document.getElementById('sheet');
+function filmList(){list=F.filter(f=>has(f)&&(!q||norm([f.t,f.c,f.d,f.p].join(' ')).includes(q)))}
+function render(){
+  renderGal();
+  list=F.filter(f=>has(f)&&(!q||norm([f.t,f.c,f.d,f.p].join(' ')).includes(q)));
+  sheet.innerHTML=list.length?list.map((f,n)=>{
+    const sub=[f.c,f.d&&t('dir')+' '+f.d,f.p].filter(Boolean).map(esc).join(', ');
+    return `<button class="card" data-id="${f.id}" aria-label="${t('read')} ${esc(f.t)}">
+      <div class="frame"><img loading="lazy" decoding="async" src="${esc(f.i)}" alt="" style="transform:scale(${f.z});--zz:${(f.z*1.04).toFixed(3)}">
+      <span class="play" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 14 14"><path d="M3 1.5v11l9-5.5z" fill="#f6d32d"/></svg></span></div>
+      <div class="meta"><h3>${esc(f.t)}</h3><span class="n">${esc(LABEL[(cat!=='all'&&f.k.includes(cat))?cat:f.k[0]])} ${String(n+1).padStart(3,'0')}</span>${sub?`<p>${sub}</p>`:''}</div></button>`}).join('')
+    :`<p class="empty">${t('noFilm')}</p>`;
+}
+/* galerie par projet */
+const P=[];{const m=new Map();F.forEach(f=>{if(!m.has(f.g)){const o={g:f.g,f:[]};m.set(f.g,o);P.push(o)}m.get(f.g).f.push(f)})}
+const uniq=a=>[...new Set(a.filter(Boolean))];
+const gal=document.getElementById('gal');let shown=[];
+function renderGal(){
+  shown=P.map(p=>({...p,f:p.f.filter(f=>has(f)&&(!q||norm([f.t,f.c,f.d,f.p,f.g].join(' ')).includes(q)))})).filter(p=>p.f.length);
+  if(cat==='featured'){const fo=f=>f.fo??99;shown.forEach(p=>p.f.sort((a,b)=>fo(a)-fo(b)));shown.sort((a,b)=>fo(a.f[0])-fo(b.f[0]))}
+  gal.innerHTML=shown.length?shown.map((p,n)=>{const pics=[...p.f.map(f=>({i:f.i,z:f.z})),...(ST[p.g]||[]).map(u=>({i:u,z:1}))],k=1,big=false;
+    const imgs=pics.slice(0,1).map(f=>`<img loading="lazy" decoding="async" src="${esc(f.i)}" alt="">`).join('');
+    return `<button class="pc${big?' big':''}" data-n="${n}" aria-label="${esc(p.g)}, ${nf(p.f.length)}">
+    <div class="mos m${big?k:1}">${imgs}</div><div class="lab"><b>${esc(p.g)}</b>${p.f.length>1?`<span>${nf(p.f.length)}</span>`:''}</div></button>`}).join('')
+  :`<p class="empty">${t('noProj')}</p>`;
+}
+const pj=document.getElementById('pj'),strip=document.getElementById('strip');
+function openProj(p){
+  plist=p.f;
+  document.getElementById('pjt').textContent=p.g;
+  const ds=uniq(p.f.flatMap(f=>(f.d||'').split(/, | & /))),ps=uniq(p.f.map(f=>f.p));
+  document.getElementById('pjm').textContent=[nf(p.f.length),ds.length&&t('dirL')+' : '+ds.slice(0,4).join(', '),ps.length&&t('prodL')+' : '+ps.slice(0,3).join(', ')].filter(Boolean).join(' · ');
+  const sts=ST[p.g]||[],tot=p.f.length+sts.length;
+  strip.innerHTML=p.f.map((f,i)=>`<figure class="slide" data-i="${i}"><div class="im"><img src="${esc(f.i)}" alt="${esc(f.t)}" loading="${i<2?'eager':'lazy'}" style="transform:scale(${f.z})"></div>
+    <figcaption><div><b>${esc(f.t)}</b><span>${esc([f.d&&t('dir')+' '+f.d,f.p].filter(Boolean).join(', '))}</span></div><div><span class="no">${i+1} / ${tot}</span></div><button type="button" data-i="${i}">${t('play')}</button></figcaption></figure>`).join('')
+    +sts.map((u,j)=>`<figure class="slide still"><div class="im"><img src="${esc(u)}" alt="Still ${esc(p.g)}" loading="lazy"></div><figcaption><b>Still</b><span class="no">${p.f.length+j+1} / ${tot}</span></figcaption></figure>`).join('');
+  pj.showModal();strip.scrollLeft=0;strip.focus({preventScroll:true});
+  const one=tot<2;document.getElementById('pprev').hidden=one;document.getElementById('pnext').hidden=one;
+}
+const pstep=d=>{const w=strip.clientWidth,i=Math.round(strip.scrollLeft/w),n=strip.children.length;strip.scrollTo({left:((i+d+n)%n)*w,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})};
+gal.addEventListener('click',e=>{const c=e.target.closest('.pc');if(c)openProj(shown[c.dataset.n])});
+/* aperçu vidéo au survol d'une vignette (souris uniquement) */
+/* bandes noires : on mesure l'image et on zoome l'aperçu pour qu'elles sortent du cadre */
+const BARS={};
+const bars=v=>{const W=160,H=Math.max(1,Math.round(W*v.videoHeight/v.videoWidth)),cv=document.createElement('canvas');cv.width=W;cv.height=H;
+  const x=cv.getContext('2d',{willReadFrequently:true});x.drawImage(v,0,0,W,H);const d=x.getImageData(0,0,W,H).data;
+  const lum=(i,j)=>{const o=(j*W+i)*4;return .3*d[o]+.59*d[o+1]+.11*d[o+2]};
+  const col=i=>{let m=0;for(let j=0;j<H;j+=2)m=Math.max(m,lum(i,j));return m<28};
+  const row=j=>{let m=0;for(let i=0;i<W;i+=2)m=Math.max(m,lum(i,j));return m<28};
+  let l=0,r=0,t=0,b=0;while(l<W/2&&col(l))l++;while(r<W/2&&col(W-1-r))r++;while(t<H/2&&row(t))t++;while(b<H/2&&row(H-1-b))b++;
+  if(l>=W*.45||t>=H*.45)return null; /* image trop sombre : on ne sait pas */
+  const sx=Math.min(l,r)/W,sy=Math.min(t,b)/H;return{x:sx>.02?sx+.004:0,y:sy>.02?sy+.004:0}};
+const unbar=(v,c,n)=>{const k=v.dataset.orig;let m=BARS[k];
+  if(m===undefined){try{m=bars(v)}catch(_){m={x:0,y:0}}
+    if(!m&&n<4){setTimeout(()=>{if(v.isConnected&&!v.paused)unbar(v,c,n+1);else v.classList.add('on')},600);return}
+    BARS[k]=m=m||{x:0,y:0}}
+  if(m.x||m.y){const tw=c.clientWidth,th=c.clientHeight,W=v.videoWidth,H=v.videoHeight,cw=W*(1-2*m.x),ch=H*(1-2*m.y),s=Math.max(tw/cw,th/ch);
+    Object.assign(v.style,{inset:'auto',objectFit:'fill',width:W*s+'px',height:H*s+'px',left:(tw-W*s)/2+'px',top:(th-H*s)/2+'px'})}
+  v.classList.add('on')};
+if(matchMedia('(hover: hover)').matches&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+  gal.addEventListener('mouseover',e=>{
+    const c=e.target.closest('.pc');if(!c||c.querySelector('video'))return;
+    const p=shown[c.dataset.n];if(!p)return;
+    const f=p.f.find(x=>x.pv)||p.f.find(x=>!embedUrl(x.v));if(!f)return;
+    const v=document.createElement('video');v.muted=true;v.loop=true;v.playsInline=true;v.preload='auto';v.crossOrigin='anonymous';
+    v.addEventListener('error',fallback);v.addEventListener('playing',()=>unbar(v,c,0),{once:true});
+    if(!f.pv)v.addEventListener('loadedmetadata',()=>{v.currentTime=Math.min(v.duration*.25,20)},{once:true});
+    c.insertBefore(v,c.querySelector('.lab'));const u=f.pv||f.v;v.dataset.orig=mine(u);v.src=u.startsWith(SLATE)?u+(u.includes('?')?'&':'?')+'cors=1':mine(u);v.play().catch(()=>{});
+  });
+  gal.addEventListener('mouseout',e=>{const c=e.target.closest('.pc');if(!c||c.contains(e.relatedTarget))return;const v=c.querySelector('video');if(v){v.pause();v.removeAttribute('src');v.load();v.remove()}});
+}
+strip.addEventListener('click',e=>{const t=e.target.closest('button,.im');if(!t)return;const sl=t.closest('.slide');if(!sl||sl.dataset.i===undefined)return;list=plist;openFilm(+sl.dataset.i)});
+document.getElementById('pprev').onclick=()=>pstep(-1);
+document.getElementById('pnext').onclick=()=>pstep(1);
+document.getElementById('pclose').onclick=()=>pj.close();
+pj.addEventListener('click',e=>{if(e.target===pj)pj.close()});
+pj.addEventListener('keydown',e=>{if(lb.open)return;if(e.key==='ArrowRight'){e.preventDefault();pstep(1)}if(e.key==='ArrowLeft'){e.preventDefault();pstep(-1)}});
+
+/* bascule Projets / Films */
+render();
+
+/* aperçu au survol (souris uniquement) */
+const canHover=matchMedia('(hover: hover)').matches&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+if(canHover){
+  sheet.addEventListener('mouseover',e=>{
+    const c=e.target.closest('.card');if(!c||c.querySelector('video'))return;
+    const f=F[c.dataset.id],src=f.pv||f.v,fr=c.querySelector('.frame');
+    const v=document.createElement('video');v.muted=true;v.loop=true;v.playsInline=true;v.preload='auto';v.style.transform=`scale(${f.vz})`;
+    v.addEventListener('error',fallback);v.addEventListener('playing',()=>v.classList.add('on'));
+    fr.insertBefore(v,fr.querySelector('.play'));setSrc(v,src);
+    if(!f.pv)v.addEventListener('loadedmetadata',()=>{v.currentTime=Math.min(v.duration*.25,20)},{once:true});
+    v.play().catch(()=>{});
+  });
+  sheet.addEventListener('mouseout',e=>{const c=e.target.closest('.card');if(!c||c.contains(e.relatedTarget))return;const v=c.querySelector('video');if(v){v.pause();v.removeAttribute('src');v.load();v.remove()}});
+}
+
+/* lecteur */
+const lb=document.getElementById('lb'),lbv=document.getElementById('lbv');lbv.addEventListener('error',fallback);
+let cur=-1;
+function openFilm(pos){
+  if(!list.length)return;cur=(pos+list.length)%list.length;const f=list[cur];
+  const em=embedUrl(f.v),lbe=document.getElementById('lbe');lbe.innerHTML='';lbe.hidden=!em;lbv.hidden=!!em;
+  if(em){lbv.pause();lbv.removeAttribute('src');lbe.innerHTML=`<iframe src="${esc(em)}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen title="${esc(f.t)}"></iframe>`}
+  else{delete lbv.dataset.fb;lbv.poster=f.i;setSrc(lbv,f.v)}
+  document.getElementById('lbt').textContent=f.t;
+  document.getElementById('lbm').textContent=[f.c,f.d&&t('dirL')+' : '+f.d,f.p&&t('prodL')+' : '+f.p].filter(Boolean).join(' · ');
+  if(!lb.open)lb.showModal();if(!em)lbv.play().catch(()=>{});
+}
+sheet.addEventListener('click',e=>{const c=e.target.closest('.card');if(c){filmList();openFilm(list.findIndex(f=>f.id==c.dataset.id))}});
+document.getElementById('prev').onclick=()=>openFilm(cur-1);
+document.getElementById('next').onclick=()=>openFilm(cur+1);
+document.getElementById('close').onclick=()=>lb.close();
+lb.addEventListener('close',()=>{document.getElementById('lbe').innerHTML='';lbv.pause();lbv.removeAttribute('src');lbv.load()});
+lb.addEventListener('click',e=>{if(e.target===lb)lb.close()});
+document.addEventListener('keydown',e=>{if(!lb.open)return;e.stopPropagation();if(e.key==='ArrowRight')openFilm(cur+1);if(e.key==='ArrowLeft')openFilm(cur-1)});
+
+/* chiffres et réalisateurs, calculés depuis la liste */
+const by={};F.forEach(f=>{if(!f.d||/wiernik/i.test(f.d))return;f.d.split(/,| & | et /).map(s=>s.trim()).filter(Boolean).forEach(d=>{by[d]=(by[d]||0)+1})});
+const top=Object.entries(by).sort((a,b)=>b[1]-a[1]).slice(0,10);
+const drawAbout=()=>{document.getElementById('dirs').innerHTML=top.map(([d,n])=>`<li>${esc(d)}</li>`).join('');
+};
+
+function setLang(l){lang=T[l]?l:'fr';try{localStorage.setItem('sw-lang',lang)}catch(_){}
+  document.documentElement.lang=lang;
+  document.querySelectorAll('[data-i]').forEach(e=>{e.innerHTML=t(e.dataset.i)});
+  document.querySelectorAll('[data-ph]').forEach(e=>{e.placeholder=t(e.dataset.ph)});
+  document.querySelectorAll('.lang button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===lang));
+  drawTabs();render();drawAbout()}
+document.querySelector('.lang').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setLang(b.dataset.l)});
+setLang(lang);
+/* pages : accueil (bobine + work), À propos, Contact */
+const route=()=>{const h=location.hash.slice(1),pg=h==='apropos'||h==='contact'?h:'home',was=document.body.dataset.page;
+  document.body.dataset.page=pg;
+  document.querySelectorAll('nav a').forEach(a=>{const k=a.getAttribute('href').slice(1);(k===pg||(pg==='home'&&k==='films'&&h==='films'))?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')});
+  const hv=document.getElementById('heroVid');if(pg==='home'){hv.play&&hv.play().catch(()=>{})}else hv.pause();
+  if(pg!=='home'||(was!=='home'&&h!=='films'))scrollTo({top:0,behavior:'instant'});
+  else if(h==='films'&&was!=='home')document.getElementById('films').scrollIntoView({behavior:'instant'});
+  onS()};
+addEventListener('hashchange',route);
+
+/* en-tête opaque après la bobine */
+const top0=document.getElementById('top');
+const onS=()=>top0.classList.toggle('solid',document.body.dataset.page!=='home'||scrollY>innerHeight*.5);addEventListener('scroll',onS,{passive:true});route();
+}
+</script>
+</body>
+</html>
