@@ -153,9 +153,10 @@ textarea{width:100%;height:220px;font:12px/1.4 ui-monospace,monospace;background
     <label>Réalisation<input type="text" id="e_d"></label>
     <label>Production<input type="text" id="e_p"></label>
     <label>Projet (regroupe les films dans la galerie)<input type="text" id="e_g" list="projects"></label>
+    <label>Crédits / texte de la page vidéo<textarea id="e_tx" rows="5" style="height:auto;font:inherit;font-size:15px" placeholder="Laissez vide pour afficher automatiquement : Client, Réalisation, Production, Image. Sinon, écrivez ici vos crédits ou un texte (retours à la ligne conservés)."></textarea></label>
     <datalist id="projects"></datalist>
     <fieldset><legend>Catégories</legend><div class="cks" id="e_k"></div></fieldset>
-    <fieldset><legend>Stills du projet (images affichées dans la visionneuse du projet)</legend>
+    <fieldset><legend>Stills de cette vidéo (6 ou 8, affichés en grille sous le lecteur). Laissez vide : 8 images sont tirées automatiquement de la vidéo.</legend>
       <div class="stl" id="e_st"></div>
       <div class="fl"><input type="text" id="e_stu" placeholder="Lien d'une image"><button type="button" id="e_sta">Ajouter</button><button type="button" data-file="stills" data-accept="image/*">Fichiers…</button></div>
     </fieldset>
@@ -192,7 +193,7 @@ textarea{width:100%;height:220px;font:12px/1.4 ui-monospace,monospace;background
 <script>
 {
 const CATS=['featured','narrative','music video','commercial','beauty / fashion','comedy','food','director + dop','flashback','feature film','serie','documentary','short film'];
-const FIELDS=['t','c','d','p','g','v','i'];
+const FIELDS=['t','c','d','p','g','v','i','tx'];
 const keyOf=f=>(f.v.split('/').pop()||'').replace(/\.mp4$/,'');
 const BASE=(window.FILMS||[]).map(f=>({...f,key:keyOf(f)}));
 const BB=Object.fromEntries(BASE.map(f=>[f.key,f]));
@@ -256,7 +257,7 @@ function draw(){
     if(c!=='all'&&!(f.k||[]).includes(c))return false;
     if(st==='on'&&isOff(o)||st==='off'&&!isOff(o)||st==='ed'&&!isEd(o)||st==='add'&&!o.added)return false;
     return !s||norm([f.t,f.c,f.d,f.p,f.g].join(' ')).includes(s)});
-  document.getElementById('rows').innerHTML=shown.length?shown.map(o=>{const f=cur(o),off=isOff(o),nst=(D.stills[f.g||f.t]||[]).length;
+  document.getElementById('rows').innerHTML=shown.length?shown.map(o=>{const f=cur(o),off=isOff(o),nst=(D.stills[o.key]||[]).length;
     return `<li class="row${off?' off':''}" data-k="${esc(o.key)}">
     <input type="checkbox" class="pick" aria-label="Sélectionner ${esc(f.t)}" ${sel.has(o.key)?'checked':''}>
     <img class="th" loading="lazy" src="${esc(thumb(f))}" alt="" data-act="edit">
@@ -323,7 +324,7 @@ function fill(f,off){
   for(const k of FIELDS)$('e_'+k).value=f[k]||'';
   $('e_k').querySelectorAll('input').forEach(i=>{i.checked=(f.k||[]).includes(i.value)});
   on.checked=!off;ons.textContent=off?'Hors ligne':'En ligne';
-  ST=[...(D.stills[f.g||f.t]||[])];drawSt();
+  ST=[...(D.stills[f.key]||[])];drawSt();
   $('edi').src=thumb(f);
   CR={z:1,x:50,y:50,...(D.crop[f.g||f.t]||{})};drawCrop();
 }
@@ -342,7 +343,7 @@ $('add').onclick=()=>{
 };
 $('e_i').addEventListener('change',()=>{$('edi').src=thumb({i:$('e_i').value.trim(),v:$('e_v').value.trim()})});
 $('e_v').addEventListener('change',()=>{cropVideo();$('edi').src=thumb({i:$('e_i').value.trim(),v:$('e_v').value.trim()})});
-$('e_reset').onclick=()=>{fill(BB[ek],false)};
+$('e_reset').onclick=()=>{fill({...BB[ek],key:ek},false)};
 $('e_cancel').onclick=()=>ed.close();
 $('e_del').onclick=()=>{const b=$('e_del');if(!b.dataset.arm){b.dataset.arm=1;b.textContent='Confirmer la suppression';return}
   D.ajouts=D.ajouts.filter(a=>a.key!==ek);if(D.hero===ek)D.hero='';save();ed.close();draw();toast('Film supprimé')};
@@ -358,7 +359,7 @@ $('e_save').onclick=()=>{
   if(!ek){ek='ajout-'+Date.now().toString(36);D.ajouts.unshift({key:ek,...p});if(!p.off)delete D.ajouts[0].off}
   else if(find(ek)){const a=find(ek);for(const k of FIELDS)a[k]=p[k];a.k=p.k;setPatch(ek,{off:p.off})}
   else{D.films[ek]={};setPatch(ek,p)}
-  if(ST.length)D.stills[p.g]=ST;else delete D.stills[p.g];
+  if(ST.length)D.stills[ek]=ST.slice(0,8);else delete D.stills[ek];
   if(CR.z!==1||CR.x!==50||CR.y!==50)D.crop[p.g]={z:+CR.z.toFixed(2),x:Math.round(CR.x),y:Math.round(CR.y)};else delete D.crop[p.g];
   if($('e_hero').checked)D.hero=ek;else if(D.hero===ek)D.hero='';
   save();ed.close();draw();toast('Enregistré');
