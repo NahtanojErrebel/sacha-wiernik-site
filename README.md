@@ -4,8 +4,9 @@ Site statique (aucune installation) : ouvrir `index.html`.
 
 - `index.html` : le site (galerie Work, catégories, lecteur, FR / EN)
 - `films.js` : la liste des films (données d'origine, ne pas modifier à la main)
-- `contenu.js` : les réglages (films hors ligne, titres modifiés, film d'ouverture), exportés depuis l'admin
-- `admin.html` : l'espace admin ; exporter `contenu.js` puis remplacer le fichier ici
+- `contenu.js` : réglages de secours, utilisés si Firebase ne répond pas
+- `fb.js` : connexion à Firebase (projet sacha-wiernik-site) : réglages publiés et images envoyées depuis l'admin
+- `admin.html` : l'espace admin, réservé à sacha@sachawiernik.com et jlbwebsitemaking@gmail.com (connexion Google ou mot de passe) ; « Publier sur le site » met le site à jour aussitôt
 
 Hébergement : GitHub Pages (Settings > Pages > Deploy from a branch > main / root).
 

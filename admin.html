@@ -101,9 +101,39 @@ legend{font-size:13px;color:var(--mute);padding:0 4px}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:99px;font-weight:600;font-size:14px;z-index:60}
 textarea{width:100%;height:220px;font:12px/1.4 ui-monospace,monospace;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px}
 @media(max-width:700px){.row{grid-template-columns:24px 96px minmax(0,1fr)}.side{grid-column:2/-1;justify-content:space-between}.bulk{margin-left:0}.dh{grid-template-columns:minmax(0,1fr)}.cks{grid-template-columns:minmax(0,1fr)}}
+.login{position:fixed;inset:0;z-index:100;background:var(--bg);display:grid;place-items:center;padding:20px;overflow:auto}
+.lbox{width:min(420px,100%);display:grid;gap:14px}
+.lbox h1{margin-bottom:6px}
+.lbox label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+.lbox input{font:inherit;color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:0 12px}
+.lbox input:focus{outline:2px solid var(--ink);outline-offset:1px}
+.lbox button{justify-content:center;min-height:44px}
+.lrow{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.or{display:flex;align-items:center;gap:10px;color:var(--mute);font-size:13px}.or::before,.or::after{content:"";flex:1;border-top:1px solid var(--line)}
+.lm{margin:0;font-size:14px;color:var(--mute);min-height:1.5em}.lm.err{color:var(--red)}.lm.ok{color:var(--ok)}
+.lnk{background:none;border:0;color:var(--mute);text-decoration:underline;min-height:32px;padding:0;justify-self:start}
+.who{font-size:13px;color:var(--mute);align-self:center}
+@media(max-width:420px){.lrow{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
+<div class="login" id="login"><div class="lbox">
+  <h1>Admin<small>Sacha Wiernik</small></h1>
+  <p class="lm" id="lmsg">Chargement…</p>
+  <div id="lform" hidden style="display:grid;gap:14px">
+    <button type="button" class="primary" id="lg">Se connecter avec Google</button>
+    <div class="or">ou avec votre adresse e-mail</div>
+    <label>Adresse e-mail<input type="email" id="le" autocomplete="username" inputmode="email"></label>
+    <label>Mot de passe (6 caractères minimum)<input type="password" id="lp" autocomplete="current-password"></label>
+    <div class="lrow"><button type="button" class="primary" id="lin">Se connecter</button><button type="button" id="lnew">Créer mon mot de passe</button></div>
+    <button type="button" class="lnk" id="lfor">Mot de passe oublié ?</button>
+  </div>
+  <div id="lver" hidden style="display:grid;gap:10px">
+    <button type="button" class="primary" id="lvok">J'ai cliqué sur le lien de l'e-mail</button>
+    <button type="button" id="lvre">Renvoyer l'e-mail de confirmation</button>
+    <button type="button" class="lnk" id="lvout">Utiliser un autre compte</button>
+  </div>
+</div></div>
 <header>
   <div class="wrap">
     <h1>Admin<small>Sacha Wiernik</small></h1>
@@ -113,7 +143,8 @@ textarea{width:100%;height:220px;font:12px/1.4 ui-monospace,monospace;background
       <button type="button" class="primary" id="pub">Publier sur le site</button>
       <button type="button" id="undo">Annuler les changements</button>
       <button type="button" id="copy">Copier</button>
-      <button type="button" id="export">Exporter contenu.js</button>
+      <button type="button" id="export">Exporter une sauvegarde</button>
+      <span class="who" id="who"></span><button type="button" id="logout">Se déconnecter</button>
     </div>
   </div>
 </header>
@@ -132,9 +163,9 @@ textarea{width:100%;height:220px;font:12px/1.4 ui-monospace,monospace;background
   <ul class="rows" id="rows"></ul>
 
   <div class="help">
-    <p><b>Comment publier.</b> Vos changements sont gardés dans ce navigateur et visibles tout de suite avec « Aperçu du site ». Pour les mettre en ligne, cliquez sur « Exporter contenu.js » puis remplacez le fichier <b>contenu.js</b> du site par celui téléchargé, au même endroit que index.html.</p>
+    <p><b>Comment publier.</b> Vos changements sont gardés dans ce navigateur et visibles tout de suite avec « Aperçu du site ». Cliquez sur « Publier sur le site » pour les mettre en ligne : le site est à jour aussitôt. « Exporter une sauvegarde » télécharge une copie de tous les réglages, au cas où.</p>
     <p id="media"></p>
-    <p><b>Vidéos.</b> Collez un lien Vimeo ou YouTube, ou un lien direct vers un fichier .mp4. Vous pouvez aussi choisir un fichier : il sera nommé media/… et il faudra l'envoyer dans le dossier <b>media</b> du dépôt GitHub. Pour une vidéo YouTube, la vignette est trouvée automatiquement.</p>
+    <p><b>Vidéos.</b> Collez un lien Vimeo ou YouTube, ou un lien direct vers un fichier .mp4. Pour une vidéo YouTube, la vignette est trouvée automatiquement. <b>Images</b> (vignettes, stills) : collez un lien ou choisissez des fichiers sur votre ordinateur ou votre téléphone ; elles sont allégées puis envoyées avec la publication.</p>
     <p>Les films hors ligne ne sont pas supprimés : ils restent ici et peuvent être remis en ligne à tout moment.</p>
   </div>
 </main>
@@ -147,7 +178,7 @@ textarea{width:100%;height:220px;font:12px/1.4 ui-monospace,monospace;background
       <label><input type="radio" name="hero" id="e_hero"> Film d'ouverture du site</label>
     </div>
     <label>Titre<input type="text" id="e_t"></label>
-    <label>Vidéo : lien Vimeo, YouTube ou .mp4<span class="fl"><input type="text" id="e_v" placeholder="https://vimeo.com/123456789"><button type="button" data-file="e_v" data-accept="video/mp4,video/webm">Fichier…</button></span></label>
+    <label>Vidéo : lien Vimeo, YouTube ou .mp4<input type="text" id="e_v" placeholder="https://vimeo.com/123456789"></label>
     <label>Image de la vignette<span class="fl"><input type="text" id="e_i" placeholder="Lien d'une image (vide pour YouTube)"><button type="button" data-file="e_i" data-accept="image/*">Fichier…</button></span></label>
     <label>Client / marque<input type="text" id="e_c"></label>
     <label>Réalisation<input type="text" id="e_d"></label>
@@ -172,26 +203,48 @@ textarea{width:100%;height:220px;font:12px/1.4 ui-monospace,monospace;background
 </dialog>
 <input type="file" id="fp" hidden>
 
-<dialog id="gh" aria-labelledby="ght"><form method="dialog" onsubmit="return false" style="padding:20px;display:grid;gap:12px">
-  <h2 id="ght" style="margin:0">Connexion à GitHub</h2>
-  <p style="margin:0;color:var(--mute);font-size:14px">Pour publier, l'admin a besoin d'une clé d'accès GitHub, à créer une seule fois. Elle reste enregistrée uniquement dans ce navigateur.</p>
-  <ol style="margin:0;padding-left:20px;font-size:14px;line-height:1.6">
-    <li>Ouvrez <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com › Fine-grained token</a> (connecté à votre compte).</li>
-    <li>Nom : « Admin site Sacha ». Expiration : la durée de votre choix.</li>
-    <li>Repository access : <b>Only select repositories</b> › <b>sacha-wiernik-site</b>.</li>
-    <li>Permissions › Repository permissions › <b>Contents</b> : <b>Read and write</b>.</li>
-    <li>Cliquez sur « Generate token », copiez la clé et collez-la ci-dessous.</li>
-  </ol>
-  <label>Clé d'accès GitHub<input type="password" id="ghk" autocomplete="off" placeholder="github_pat_…"></label>
-  <p id="ghm" style="margin:0;font-size:14px;color:var(--mute)"></p>
-  <div class="fa" style="padding:0"><button type="button" class="danger" id="ghx">Oublier la clé</button><button type="button" id="ghc">Annuler</button><button type="button" class="primary" id="ghs">Enregistrer et publier</button></div>
-</form></dialog>
-<dialog id="cp" aria-label="Contenu à copier"><form method="dialog"><label>Contenu de contenu.js, à coller dans le fichier<textarea id="cpt" readonly></textarea></label><div class="fa" style="padding:0"><button>Fermer</button></div></form></dialog>
+<dialog id="cp" aria-label="Contenu à copier"><form method="dialog"><label>Sauvegarde des réglages (contenu.js)<textarea id="cpt" readonly></textarea></label><div class="fa" style="padding:0"><button>Fermer</button></div></form></dialog>
 
 <script src="films.js"></script>
 <script src="contenu.js"></script>
+<script src="fb.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script>
+/* connexion : Google ou e-mail + mot de passe, réservée aux adresses de FB_EDITORS */
 {
+firebase.initializeApp(FB_CFG);
+const AUTH=window.AUTH=firebase.auth();AUTH.languageCode='fr';
+const L=id=>document.getElementById(id),box=L('login'),msg=(t,c='')=>{L('lmsg').textContent=t;L('lmsg').className='lm '+c};
+const mode=m=>{L('lform').hidden=m!=='form';L('lver').hidden=m!=='ver';L('lform').style.display=m==='form'?'grid':'none';L('lver').style.display=m==='ver'?'grid':'none'};
+const allowed=e=>FB_EDITORS.includes(String(e||'').trim().toLowerCase());
+const viaGoogle=u=>u.providerData.some(p=>p.providerId==='google.com');
+const ERR={'auth/invalid-credential':'E-mail ou mot de passe incorrect. Première fois ? Cliquez sur « Créer mon mot de passe ».','auth/wrong-password':'Mot de passe incorrect.','auth/user-not-found':'Aucun mot de passe pour cette adresse : cliquez sur « Créer mon mot de passe ».','auth/email-already-in-use':'Cette adresse a déjà un compte : connectez-vous, ou utilisez « Mot de passe oublié ? ».','auth/weak-password':'Mot de passe trop court : 6 caractères minimum.','auth/invalid-email':'Adresse e-mail invalide.','auth/too-many-requests':'Trop d\'essais. Patientez quelques minutes.','auth/popup-blocked':'La fenêtre Google a été bloquée : autorisez les fenêtres pour ce site.','auth/network-request-failed':'Pas de connexion internet.'};
+const fail=e=>{if(e&&/popup-closed|cancelled-popup/.test(e.code))return msg('');msg(ERR[e&&e.code]||('Erreur : '+(e&&e.message||e)),'err')};
+const creds=()=>{const e=L('le').value.trim().toLowerCase(),p=L('lp').value;
+  if(!allowed(e)){msg(e?'Cette adresse n\'a pas accès à cet admin.':'Indiquez votre adresse e-mail.','err');return null}return [e,p]};
+L('lg').onclick=()=>{msg('Connexion…');AUTH.signInWithPopup(new firebase.auth.GoogleAuthProvider().setCustomParameters({prompt:'select_account'})).catch(fail)};
+L('lin').onclick=()=>{const c=creds();if(!c)return;msg('Connexion…');AUTH.signInWithEmailAndPassword(...c).catch(fail)};
+L('lnew').onclick=async()=>{const c=creds();if(!c)return;if(c[1].length<6)return msg(ERR['auth/weak-password'],'err');
+  msg('Création…');try{const r=await AUTH.createUserWithEmailAndPassword(...c);await r.user.sendEmailVerification()}catch(e){fail(e)}};
+L('lfor').onclick=()=>{const e=L('le').value.trim().toLowerCase();if(!allowed(e))return msg(e?'Cette adresse n\'a pas accès à cet admin.':'Indiquez d\'abord votre adresse e-mail ci-dessus.','err');
+  AUTH.sendPasswordResetEmail(e).then(()=>msg('E-mail envoyé à '+e+' : suivez le lien pour choisir un nouveau mot de passe.','ok')).catch(fail)};
+L('lp').addEventListener('keydown',e=>{if(e.key==='Enter')L('lin').click()});
+L('lvok').onclick=async()=>{const u=AUTH.currentUser;if(!u)return;await u.reload();await u.getIdToken(true);u.emailVerified?unlock(AUTH.currentUser):msg('Adresse pas encore confirmée. Ouvrez l\'e-mail et cliquez sur le lien, puis réessayez.','err')};
+L('lvre').onclick=()=>{const u=AUTH.currentUser;u&&u.sendEmailVerification().then(()=>msg('E-mail renvoyé à '+u.email+'.','ok')).catch(fail)};
+L('lvout').onclick=()=>AUTH.signOut();
+L('logout').onclick=()=>AUTH.signOut();
+function unlock(u){box.hidden=true;L('who').textContent=u.email;document.title='Admin Sacha Wiernik'}
+AUTH.onAuthStateChanged(async u=>{
+  if(!u){box.hidden=false;mode('form');if(/Chargement|Connexion|Création/.test(L('lmsg').textContent))msg('Accès réservé à Sacha et au webmaster.');return}
+  if(!allowed(u.email)){const e=u.email;await u.delete().catch(()=>AUTH.signOut());box.hidden=false;mode('form');msg('L\'adresse '+e+' n\'a pas accès à cet admin.','err');return}
+  if(!u.emailVerified&&!viaGoogle(u)){box.hidden=false;mode('ver');msg('Un e-mail de confirmation a été envoyé à '+u.email+'. Cliquez sur le lien qu\'il contient (pensez aux spams), puis sur le bouton ci-dessous.');return}
+  unlock(u);
+});
+}
+</script>
+<script>
+window.SW_READY.then(()=>{
 const CATS=['featured','narrative','music video','commercial','beauty / fashion','comedy','food','director + dop','flashback','feature film','serie','documentary','short film'];
 const FIELDS=['t','c','d','p','g','v','i','tx'];
 const keyOf=f=>(f.v.split('/').pop()||'').replace(/\.mp4$/,'');
@@ -206,7 +259,9 @@ let D;try{D=JSON.parse(localStorage.getItem('sw-admin-draft'))}catch(_){}
 D=fix(D&&typeof D==='object'?D:JSON.parse(PUBS));
 const save=()=>{try{localStorage.setItem('sw-admin-draft',JSON.stringify(D))}catch(_){}};
 const ytId=u=>(String(u||'').match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([\w-]{11})/)||[])[1];
-const PREV={};const src=u=>PREV[u]||u||'';
+let PEND={};try{PEND=JSON.parse(localStorage.getItem('sw-admin-media'))||{}}catch(_){}
+const savePend=()=>{try{localStorage.setItem('sw-admin-media',JSON.stringify(PEND));return true}catch(_){return false}};
+const PREV=PEND;const src=u=>PREV[u]||u||'';
 const thumb=f=>src(f.i)||(ytId(f.v)?'https://img.youtube.com/vi/'+ytId(f.v)+'/hqdefault.jpg':'');
 const all=()=>[...D.ajouts.map(a=>({...a,added:true})),...BASE];
 const find=k=>D.ajouts.find(a=>a.key===k);
@@ -267,14 +322,14 @@ function draw(){
     :'<li class="empty">Aucun film ne correspond.</li>';
   stats();
 }
-function mediaList(){const out=new Set();JSON.stringify(D).replace(/"(media\/[^"]+)"/g,(m,x)=>out.add(x));return [...out]}
+function mediaList(){const out=new Set();JSON.stringify(D).replace(/"(fs:[^"]+)"/g,(m,x)=>{if(PEND[x])out.add(x)});return [...out]}
 function stats(){
   const A=all(),off=A.filter(isOff).length,ed=A.filter(isEd).length;
   const dirty=JSON.stringify(D)!==PUBS;
   document.getElementById('stats').innerHTML=`<span><b>${A.length-off}</b>en ligne</span><span><b>${off}</b>hors ligne</span><span><b>${D.ajouts.length}</b>ajoutés</span><span><b>${ed}</b>modifiés</span><span><b>${shown.length}</b>affichés</span>${dirty?'<span class="dirty">Changements non publiés : cliquez sur « Publier sur le site »</span>':'<span>Tout est publié</span>'}`;
   document.getElementById('nsel').textContent=sel.size+(sel.size>1?' sélectionnés':' sélectionné');
   const ml=mediaList();
-  document.getElementById('media').innerHTML=ml.length?`<b>Fichiers ajoutés (envoyés avec la publication) :</b> ${ml.map(m=>esc(m.slice(6))).join(', ')}`:'';
+  document.getElementById('media').innerHTML=ml.length?`<b>${ml.length} image${ml.length>1?'s':''} en attente</b>, envoyée${ml.length>1?'s':''} avec la publication.`:'';
 }
 
 const rows=document.getElementById('rows');
@@ -365,64 +420,55 @@ $('e_save').onclick=()=>{
   save();ed.close();draw();toast('Enregistré');
 };
 
-/* fichiers : nommés media/…, à envoyer dans le dossier media du dépôt */
+/* images choisies sur l'appareil : allégées en JPEG puis gardées en attente jusqu'à la publication */
 const fp=$('fp');let ftarget='';
 document.addEventListener('click',e=>{const b=e.target.closest('[data-file]');if(!b)return;ftarget=b.dataset.file;fp.accept=b.dataset.accept;fp.multiple=ftarget==='stills';fp.value='';fp.click()});
-const clean=n=>n.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w.-]+/g,'-').toLowerCase();
-fp.addEventListener('change',()=>{
-  const fs=[...fp.files];if(!fs.length)return;
-  const paths=fs.map(f=>{const pth='media/'+clean(f.name);PREV[pth]=URL.createObjectURL(f);return pth});
+async function shrink(file){
+  const bm=await createImageBitmap(file);let max=1800,q=.84,out='';
+  for(let i=0;i<6;i++){const k=Math.min(1,max/Math.max(bm.width,bm.height)),c=document.createElement('canvas');
+    c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);
+    out=c.toDataURL('image/jpeg',q);if(out.length<700000)break;max*=.82;q=Math.max(.7,q-.04)}
+  bm.close&&bm.close();return out}
+fp.addEventListener('change',async()=>{
+  const fs=[...fp.files];if(!fs.length)return;toast('Préparation des images…');
+  const paths=[];
+  for(const f of fs){try{const d=await shrink(f),id='fs:'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);PEND[id]=d;paths.push(id)}catch(_){toast('Image illisible : '+f.name)}}
+  if(!paths.length)return;
+  if(!savePend())toast('Mémoire du navigateur pleine : publiez maintenant pour ne rien perdre');
   if(ftarget==='stills'){ST.push(...paths);drawSt()}
   else{$(ftarget).value=paths[0];$(ftarget).dispatchEvent(new Event('change'))}
-  toast((fs.length>1?'Fichiers ajoutés':'Fichier ajouté')+' : ils seront envoyés en cliquant sur Publier');
+  toast((paths.length>1?paths.length+' images ajoutées':'Image ajoutée')+' : envoyée'+(paths.length>1?'s':'')+' en cliquant sur Publier');
 });
 
-/* publication directe sur GitHub (contenu.js + fichiers media) */
-const REPO='NahtanojErrebel/sacha-wiernik-site',BR='main',API='https://api.github.com/repos/'+REPO+'/contents/';
-const gh=$('gh');let tok='';try{tok=localStorage.getItem('sw-gh-token')||''}catch(_){}
-const ghf=(path,opt={})=>fetch(API+path.split('/').map(encodeURIComponent).join('/')+(opt.method?'':'?ref='+BR),{...opt,headers:{Authorization:'Bearer '+tok,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28',...(opt.body?{'Content-Type':'application/json'}:{})}});
-const b64txt=t=>{const b=new TextEncoder().encode(t);let s='';for(let i=0;i<b.length;i+=0x8000)s+=String.fromCharCode(...b.subarray(i,i+0x8000));return btoa(s)};
-const b64blob=bl=>new Promise((ok,ko)=>{const fr=new FileReader();fr.onload=()=>ok(String(fr.result).split(',')[1]);fr.onerror=ko;fr.readAsDataURL(bl)});
-async function putFile(path,b64,msg){
-  const g=await ghf(path);if(g.status===401||g.status===403)throw new Error('cle');
-  const sha=g.ok?(await g.json()).sha:undefined;
-  const r=await ghf(path,{method:'PUT',body:JSON.stringify({message:msg,content:b64,branch:BR,...(sha?{sha}:{})})});
-  if(r.status===401||r.status===403)throw new Error('cle');if(!r.ok)throw new Error((await r.json().catch(()=>({}))).message||('Erreur '+r.status));
-}
+/* publication dans Firebase (images en attente + réglages) */
+async function fsPut(path,fields){
+  const u=window.AUTH&&AUTH.currentUser;if(!u)throw new Error('Session expirée : reconnectez-vous');
+  const r=await fetch(FS_DOCS+path,{method:'PATCH',headers:{Authorization:'Bearer '+await u.getIdToken(),'Content-Type':'application/json'},body:JSON.stringify({fields})});
+  if(!r.ok){const j=await r.json().catch(()=>({}));throw new Error(r.status===403?'votre compte n\'a pas le droit de publier':(j.error&&j.error.message)||('erreur '+r.status))}}
 let busy=false;
 async function publish(){
-  if(busy)return;if(!tok){$('ghk').value='';$('ghm').textContent='';$('ghx').hidden=true;gh.showModal();return}
-  const ml=mediaList(),miss=ml.filter(m=>!PREV[m]);
-  busy=true;const b=$('pub');b.disabled=true;b.textContent='Publication…';
+  if(busy)return;busy=true;const b=$('pub');b.disabled=true;
   try{
-    for(const m of ml.filter(m=>PREV[m])){b.textContent='Envoi de '+m.split('/').pop()+'…';
-      const bl=await fetch(PREV[m]).then(r=>r.blob());await putFile(m,await b64blob(bl),'Ajout de '+m+' depuis l\'admin')}
+    const ml=mediaList();let n=0;
+    for(const m of ml){b.textContent='Envoi des images '+(++n)+'/'+ml.length+'…';await fsPut('media/'+encodeURIComponent(m.slice(3)),{d:{stringValue:PEND[m]}})}
     b.textContent='Publication…';
-    await putFile('contenu.js',b64txt(content()),'Mise à jour du site depuis l\'admin');
-    PUBS=JSON.stringify(D);draw();
-    toast(miss.length?'Publié. Fichiers introuvables, à rechoisir : '+miss.join(', '):'Publié ! Le site sera à jour d\'ici 1 à 2 minutes');
-  }catch(e){
-    if(e.message==='cle'){$('ghm').textContent='La clé a été refusée par GitHub (expirée ou sans le droit Contents en écriture). Collez une nouvelle clé.';$('ghk').value='';$('ghx').hidden=false;gh.showModal()}
-    else toast('Échec de la publication : '+e.message);
-  }finally{busy=false;b.disabled=false;b.textContent='Publier sur le site'}
+    const who=AUTH.currentUser.email,now=new Date().toISOString();
+    await fsPut('site/contenu',{json:{stringValue:JSON.stringify(D)},by:{stringValue:who},at:{timestampValue:now}});
+    PUBS=JSON.stringify(D);
+    for(const m of Object.keys(PEND))if(!JSON.stringify(D).includes('"'+m+'"'))delete PEND[m];
+    for(const m of ml){window.FS_LOCAL[m]=PEND[m];delete PEND[m]}savePend();
+    draw();toast('Publié ! Le site est à jour');
+  }catch(e){toast('Échec de la publication : '+e.message)}
+  finally{busy=false;b.disabled=false;b.textContent='Publier sur le site'}
 }
 $('pub').onclick=publish;
-$('ghc').onclick=()=>gh.close();
-$('ghx').onclick=()=>{tok='';try{localStorage.removeItem('sw-gh-token')}catch(_){}gh.close();toast('Clé oubliée sur ce navigateur')};
-$('ghs').onclick=async()=>{const k=$('ghk').value.trim();if(!k){$('ghm').textContent='Collez la clé d\'accès.';return}
-  $('ghm').textContent='Vérification…';
-  const r=await fetch('https://api.github.com/repos/'+REPO,{headers:{Authorization:'Bearer '+k,Accept:'application/vnd.github+json'}}).catch(()=>null);
-  const j=r&&r.ok?await r.json():null;
-  if(!j){$('ghm').textContent='Clé refusée par GitHub. Vérifiez qu\'elle est bien copiée en entier.';return}
-  if(j.permissions&&!j.permissions.push){$('ghm').textContent='Cette clé ne peut pas écrire dans le dépôt : donnez-lui Contents en « Read and write ».';return}
-  tok=k;try{localStorage.setItem('sw-gh-token',k)}catch(_){}gh.close();publish()};
 
 /* export */
 const content=()=>`/* Réglages du site, générés par admin.html le ${new Date().toLocaleString('fr-FR')}. */\nwindow.CONTENU=${JSON.stringify(D,null,1)};\n`;
 $('export').onclick=()=>{
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([content()],{type:'text/javascript'}));a.download='contenu.js';
   document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);
-  toast('contenu.js téléchargé : remplacez le fichier du site');
+  toast('Sauvegarde téléchargée (contenu.js)');
 };
 $('copy').onclick=async()=>{
   try{await navigator.clipboard.writeText(content());toast('Copié dans le presse-papiers')}
@@ -436,7 +482,7 @@ $('undo').onclick=()=>{
   delete b.dataset.arm;b.textContent='Annuler les changements';
 };
 draw();
-}
+});
 </script>
 </body>
 </html>

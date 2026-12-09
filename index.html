@@ -247,9 +247,10 @@ dialog video{width:100%;max-height:78svh;background:#000;aspect-ratio:16/9}
 
 <script src="films.js"></script>
 <script src="contenu.js"></script>
+<script src="fb.js"></script>
 <div class="prev-badge" id="apercu" hidden>Aperçu admin, non publié</div>
 <script>
-{
+window.SW_READY.then(()=>{
 const keyOf=f=>(f.v.split('/').pop()||'').replace(/\.mp4$/,'');
 let E=window.CONTENU||{};
 if(location.hash==='#apercu'){try{const d=JSON.parse(localStorage.getItem('sw-admin-draft'));if(d)E=d}catch(_){}document.getElementById('apercu').hidden=false}
@@ -424,7 +425,7 @@ addEventListener('hashchange',route);
 /* en-tête opaque après la bobine */
 const top0=document.getElementById('top');
 const onS=()=>top0.classList.toggle('solid',document.body.dataset.page!=='home'||scrollY>innerHeight*.5);addEventListener('scroll',onS,{passive:true});route();
-}
+});
 </script>
 </body>
 </html>
