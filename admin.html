@@ -110,6 +110,7 @@ textarea{width:100%;height:220px;font:12px/1.4 ui-monospace,monospace;background
     <div class="acts">
       <button type="button" class="primary" id="add">+ Ajouter un film</button>
       <a class="btn" href="index.html#apercu" target="_blank" rel="noopener">Aperçu du site</a>
+      <button type="button" class="primary" id="pub">Publier sur le site</button>
       <button type="button" id="undo">Annuler les changements</button>
       <button type="button" id="copy">Copier</button>
       <button type="button" id="export">Exporter contenu.js</button>
@@ -170,6 +171,20 @@ textarea{width:100%;height:220px;font:12px/1.4 ui-monospace,monospace;background
 </dialog>
 <input type="file" id="fp" hidden>
 
+<dialog id="gh" aria-labelledby="ght"><form method="dialog" onsubmit="return false" style="padding:20px;display:grid;gap:12px">
+  <h2 id="ght" style="margin:0">Connexion à GitHub</h2>
+  <p style="margin:0;color:var(--mute);font-size:14px">Pour publier, l'admin a besoin d'une clé d'accès GitHub, à créer une seule fois. Elle reste enregistrée uniquement dans ce navigateur.</p>
+  <ol style="margin:0;padding-left:20px;font-size:14px;line-height:1.6">
+    <li>Ouvrez <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com › Fine-grained token</a> (connecté à votre compte).</li>
+    <li>Nom : « Admin site Sacha ». Expiration : la durée de votre choix.</li>
+    <li>Repository access : <b>Only select repositories</b> › <b>sacha-wiernik-site</b>.</li>
+    <li>Permissions › Repository permissions › <b>Contents</b> : <b>Read and write</b>.</li>
+    <li>Cliquez sur « Generate token », copiez la clé et collez-la ci-dessous.</li>
+  </ol>
+  <label>Clé d'accès GitHub<input type="password" id="ghk" autocomplete="off" placeholder="github_pat_…"></label>
+  <p id="ghm" style="margin:0;font-size:14px;color:var(--mute)"></p>
+  <div class="fa" style="padding:0"><button type="button" class="danger" id="ghx">Oublier la clé</button><button type="button" id="ghc">Annuler</button><button type="button" class="primary" id="ghs">Enregistrer et publier</button></div>
+</form></dialog>
 <dialog id="cp" aria-label="Contenu à copier"><form method="dialog"><label>Contenu de contenu.js, à coller dans le fichier<textarea id="cpt" readonly></textarea></label><div class="fa" style="padding:0"><button>Fermer</button></div></form></dialog>
 
 <script src="films.js"></script>
@@ -185,7 +200,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 const clone=o=>JSON.parse(JSON.stringify(o));
 const fix=d=>({hero:'',...d,films:d.films||{},ajouts:d.ajouts||[],stills:d.stills||{},crop:d.crop||{}});
-const PUBS=JSON.stringify(fix(clone(window.CONTENU||{})));
+let PUBS=JSON.stringify(fix(clone(window.CONTENU||{})));
 let D;try{D=JSON.parse(localStorage.getItem('sw-admin-draft'))}catch(_){}
 D=fix(D&&typeof D==='object'?D:JSON.parse(PUBS));
 const save=()=>{try{localStorage.setItem('sw-admin-draft',JSON.stringify(D))}catch(_){}};
@@ -255,10 +270,10 @@ function mediaList(){const out=new Set();JSON.stringify(D).replace(/"(media\/[^"
 function stats(){
   const A=all(),off=A.filter(isOff).length,ed=A.filter(isEd).length;
   const dirty=JSON.stringify(D)!==PUBS;
-  document.getElementById('stats').innerHTML=`<span><b>${A.length-off}</b>en ligne</span><span><b>${off}</b>hors ligne</span><span><b>${D.ajouts.length}</b>ajoutés</span><span><b>${ed}</b>modifiés</span><span><b>${shown.length}</b>affichés</span>${dirty?'<span class="dirty">Changements non publiés : pensez à exporter contenu.js</span>':'<span>Tout est publié</span>'}`;
+  document.getElementById('stats').innerHTML=`<span><b>${A.length-off}</b>en ligne</span><span><b>${off}</b>hors ligne</span><span><b>${D.ajouts.length}</b>ajoutés</span><span><b>${ed}</b>modifiés</span><span><b>${shown.length}</b>affichés</span>${dirty?'<span class="dirty">Changements non publiés : cliquez sur « Publier sur le site »</span>':'<span>Tout est publié</span>'}`;
   document.getElementById('nsel').textContent=sel.size+(sel.size>1?' sélectionnés':' sélectionné');
   const ml=mediaList();
-  document.getElementById('media').innerHTML=ml.length?`<b>Fichiers à envoyer dans le dossier media du dépôt :</b> ${ml.map(m=>esc(m.slice(6))).join(', ')}`:'';
+  document.getElementById('media').innerHTML=ml.length?`<b>Fichiers ajoutés (envoyés avec la publication) :</b> ${ml.map(m=>esc(m.slice(6))).join(', ')}`:'';
 }
 
 const rows=document.getElementById('rows');
@@ -358,8 +373,48 @@ fp.addEventListener('change',()=>{
   const paths=fs.map(f=>{const pth='media/'+clean(f.name);PREV[pth]=URL.createObjectURL(f);return pth});
   if(ftarget==='stills'){ST.push(...paths);drawSt()}
   else{$(ftarget).value=paths[0];$(ftarget).dispatchEvent(new Event('change'))}
-  toast('Pensez à envoyer '+(fs.length>1?'ces fichiers':'ce fichier')+' dans le dossier media du dépôt');
+  toast((fs.length>1?'Fichiers ajoutés':'Fichier ajouté')+' : ils seront envoyés en cliquant sur Publier');
 });
+
+/* publication directe sur GitHub (contenu.js + fichiers media) */
+const REPO='NahtanojErrebel/sacha-wiernik-site',BR='main',API='https://api.github.com/repos/'+REPO+'/contents/';
+const gh=$('gh');let tok='';try{tok=localStorage.getItem('sw-gh-token')||''}catch(_){}
+const ghf=(path,opt={})=>fetch(API+path.split('/').map(encodeURIComponent).join('/')+(opt.method?'':'?ref='+BR),{...opt,headers:{Authorization:'Bearer '+tok,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28',...(opt.body?{'Content-Type':'application/json'}:{})}});
+const b64txt=t=>{const b=new TextEncoder().encode(t);let s='';for(let i=0;i<b.length;i+=0x8000)s+=String.fromCharCode(...b.subarray(i,i+0x8000));return btoa(s)};
+const b64blob=bl=>new Promise((ok,ko)=>{const fr=new FileReader();fr.onload=()=>ok(String(fr.result).split(',')[1]);fr.onerror=ko;fr.readAsDataURL(bl)});
+async function putFile(path,b64,msg){
+  const g=await ghf(path);if(g.status===401||g.status===403)throw new Error('cle');
+  const sha=g.ok?(await g.json()).sha:undefined;
+  const r=await ghf(path,{method:'PUT',body:JSON.stringify({message:msg,content:b64,branch:BR,...(sha?{sha}:{})})});
+  if(r.status===401||r.status===403)throw new Error('cle');if(!r.ok)throw new Error((await r.json().catch(()=>({}))).message||('Erreur '+r.status));
+}
+let busy=false;
+async function publish(){
+  if(busy)return;if(!tok){$('ghk').value='';$('ghm').textContent='';$('ghx').hidden=true;gh.showModal();return}
+  const ml=mediaList(),miss=ml.filter(m=>!PREV[m]);
+  busy=true;const b=$('pub');b.disabled=true;b.textContent='Publication…';
+  try{
+    for(const m of ml.filter(m=>PREV[m])){b.textContent='Envoi de '+m.split('/').pop()+'…';
+      const bl=await fetch(PREV[m]).then(r=>r.blob());await putFile(m,await b64blob(bl),'Ajout de '+m+' depuis l\'admin')}
+    b.textContent='Publication…';
+    await putFile('contenu.js',b64txt(content()),'Mise à jour du site depuis l\'admin');
+    PUBS=JSON.stringify(D);draw();
+    toast(miss.length?'Publié. Fichiers introuvables, à rechoisir : '+miss.join(', '):'Publié ! Le site sera à jour d\'ici 1 à 2 minutes');
+  }catch(e){
+    if(e.message==='cle'){$('ghm').textContent='La clé a été refusée par GitHub (expirée ou sans le droit Contents en écriture). Collez une nouvelle clé.';$('ghk').value='';$('ghx').hidden=false;gh.showModal()}
+    else toast('Échec de la publication : '+e.message);
+  }finally{busy=false;b.disabled=false;b.textContent='Publier sur le site'}
+}
+$('pub').onclick=publish;
+$('ghc').onclick=()=>gh.close();
+$('ghx').onclick=()=>{tok='';try{localStorage.removeItem('sw-gh-token')}catch(_){}gh.close();toast('Clé oubliée sur ce navigateur')};
+$('ghs').onclick=async()=>{const k=$('ghk').value.trim();if(!k){$('ghm').textContent='Collez la clé d\'accès.';return}
+  $('ghm').textContent='Vérification…';
+  const r=await fetch('https://api.github.com/repos/'+REPO,{headers:{Authorization:'Bearer '+k,Accept:'application/vnd.github+json'}}).catch(()=>null);
+  const j=r&&r.ok?await r.json():null;
+  if(!j){$('ghm').textContent='Clé refusée par GitHub. Vérifiez qu\'elle est bien copiée en entier.';return}
+  if(j.permissions&&!j.permissions.push){$('ghm').textContent='Cette clé ne peut pas écrire dans le dépôt : donnez-lui Contents en « Read and write ».';return}
+  tok=k;try{localStorage.setItem('sw-gh-token',k)}catch(_){}gh.close();publish()};
 
 /* export */
 const content=()=>`/* Réglages du site, générés par admin.html le ${new Date().toLocaleString('fr-FR')}. */\nwindow.CONTENU=${JSON.stringify(D,null,1)};\n`;
