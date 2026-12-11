@@ -322,7 +322,9 @@ const norm=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 
 function render(){renderGal()}
 /* galerie par projet */
-const P=[];{const m=new Map();F.forEach(f=>{if(!m.has(f.g)){const o={g:f.g,f:[]};m.set(f.g,o);P.push(o)}m.get(f.g).f.push(f)})}
+/* projets : les films d'un même projet partagent une vignette, sauf les projets « séparés » (une vignette par film) */
+const SEP=new Set((E.separes||['Jules','Primadonna','SFR','RED by SFR']).map(x=>String(x).toLowerCase()));
+const P=[];{const m=new Map();F.forEach(f=>{const id=SEP.has(String(f.g).toLowerCase())?f.t:f.g;if(!m.has(id)){const o={g:id,cg:f.g,f:[]};m.set(id,o);P.push(o)}m.get(id).f.push(f)})}
 const uniq=a=>[...new Set(a.filter(Boolean))];
 const CROP=E.crop||{};
 const crop=(v,g)=>{const c=CROP[g];if(!c)return;const x=c.x??50,y=c.y??50;v.style.objectPosition=x+'% '+y+'%';v.style.transformOrigin=x+'% '+y+'%';v.style.transform='scale('+(c.z||1)+')'};
@@ -344,7 +346,7 @@ function renderGal(){
   if(!motion)return;
   gal.querySelectorAll('.pc').forEach(c=>{const p=shown[c.dataset.n],f=loopOf(p);if(!f)return;
     const v=document.createElement('video');v.muted=true;v.defaultMuted=true;v.loop=true;v.playsInline=true;v.setAttribute('playsinline','');v.setAttribute('muted','');v.preload='none';v.setAttribute('aria-hidden','true');
-    v.dataset.u=f.pv||f.v;crop(v,p.g);v.addEventListener('error',fallback);v.addEventListener('playing',()=>v.classList.add('on'));
+    v.dataset.u=f.pv||f.v;crop(v,p.cg||p.g);v.addEventListener('error',fallback);v.addEventListener('playing',()=>v.classList.add('on'));
     if(!f.pv)v.addEventListener('loadedmetadata',()=>{v.currentTime=Math.min(v.duration*.25,20)});
     c.insertBefore(v,c.querySelector('.lab'));io.observe(c)});
 }

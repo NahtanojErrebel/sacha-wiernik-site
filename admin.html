@@ -193,6 +193,7 @@ textarea{width:100%;height:220px;font:12px/1.4 ui-monospace,monospace;background
     <div class="line">
       <label class="sw"><input type="checkbox" id="e_on"><i></i><span id="e_ons">En ligne</span></label>
       <label><input type="radio" name="hero" id="e_hero"> Film d'ouverture du site</label>
+      <label><input type="checkbox" id="e_sep"> Une vignette par film pour ce projet</label>
     </div>
     <label>Titre<input type="text" id="e_t"></label>
     <label>Vidéo : lien Vimeo, YouTube ou .mp4<input type="text" id="e_v" placeholder="https://vimeo.com/123456789"></label>
@@ -276,7 +277,7 @@ const BB=Object.fromEntries(BASE.map(f=>[f.key,f]));
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 const clone=o=>JSON.parse(JSON.stringify(o));
-const fix=d=>({hero:'',...d,films:d.films||{},ajouts:d.ajouts||[],stills:d.stills||{},crop:d.crop||{},ordre:d.ordre||{}});
+const fix=d=>({hero:'',...d,films:d.films||{},ajouts:d.ajouts||[],stills:d.stills||{},crop:d.crop||{},ordre:d.ordre||{},separes:d.separes||['Jules','Primadonna','SFR','RED by SFR']});
 let PUBS=JSON.stringify(fix(clone(window.CONTENU||{})));
 let D;try{D=JSON.parse(localStorage.getItem('sw-admin-draft'))}catch(_){}
 D=fix(D&&typeof D==='object'?D:JSON.parse(PUBS));
@@ -404,7 +405,7 @@ function fill(f,off){
   on.checked=!off;ons.textContent=off?'Hors ligne':'En ligne';
   ST=[...(D.stills[f.key]||[])];drawSt();
   $('edi').src=thumb(f);
-  CR={z:1,x:50,y:50,...(D.crop[f.g||f.t]||{})};drawCrop();
+  CR={z:1,x:50,y:50,...(D.crop[f.g||f.t]||{})};drawCrop();$('e_sep').checked=isSep(f.g||f.t);
 }
 function projects(){$('projects').innerHTML=[...new Set(all().map(f=>cur(f).g).filter(Boolean))].map(g=>`<option value="${esc(g)}">`).join('')}
 function openEd(k){
@@ -439,6 +440,7 @@ $('e_save').onclick=()=>{
   else{D.films[ek]={};setPatch(ek,p)}
   if(ST.length)D.stills[ek]=ST.slice(0,8);else delete D.stills[ek];
   if(CR.z!==1||CR.x!==50||CR.y!==50)D.crop[p.g]={z:+CR.z.toFixed(2),x:Math.round(CR.x),y:Math.round(CR.y)};else delete D.crop[p.g];
+  {const g=p.g||p.t,low=String(g).toLowerCase();D.separes=D.separes.filter(x=>String(x).toLowerCase()!==low);if($('e_sep').checked&&g)D.separes.push(g)}
   if($('e_hero').checked)D.hero=ek;else if(D.hero===ek)D.hero='';
   save();ed.close();draw();toast('Enregistré');
 };
@@ -491,9 +493,10 @@ const OCATS=[['featured','FEATURED'],['narrative','NARRATIVE'],['commercial','CO
 const OCOM=['commercial','comedy','food','beauty / fashion','flashback'];
 const oIn=(f,c)=>c==='commercial'?f.k.some(k=>OCOM.includes(k))&&!f.k.includes('narrative')&&!f.k.includes('music video'):f.k.includes(c);
 let ocat='featured';
+const isSep=g=>D.separes.some(x=>String(x).toLowerCase()===String(g||'').toLowerCase());
 function oProjects(c){
   const F=all().filter(o=>!isOff(o)).map(o=>{const f=cur(o);return {...f,k:f.k||['commercial'],g:f.g||f.t}});
-  const P=[],m=new Map();F.forEach(f=>{if(!m.has(f.g)){const o={g:f.g,f:[]};m.set(f.g,o);P.push(o)}m.get(f.g).f.push(f)});
+  const P=[],m=new Map();F.forEach(f=>{const id=isSep(f.g)?f.t:f.g;if(!m.has(id)){const o={g:id,f:[]};m.set(id,o);P.push(o)}m.get(id).f.push(f)});
   let L=P.map(p=>({...p,f:p.f.filter(f=>oIn(f,c))})).filter(p=>p.f.length);
   if(c==='featured'){const fo=f=>f.fo??99;L.forEach(p=>p.f.sort((a,b)=>fo(a)-fo(b)));L.sort((a,b)=>fo(a.f[0])-fo(b.f[0]))}
   const o=D.ordre[c];if(o){const ix=new Map(o.map((g,i)=>[g,i]));L.sort((a,b)=>(ix.has(a.g)?ix.get(a.g):-1)-(ix.has(b.g)?ix.get(b.g):-1))}
