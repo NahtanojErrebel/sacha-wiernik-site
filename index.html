@@ -90,9 +90,12 @@ h2{margin:0 0 24px;font-weight:800;font-stretch:62%;font-size:clamp(40px,5.5vw,7
 .page{border-top:0;min-height:calc(100svh - 70px);padding-top:clamp(110px,12vw,170px)}
 body:not([data-page=film]) #film,body:not([data-page=home]) .home,body:not([data-page=apropos]) #apropos,body:not([data-page=contact]) #contact{display:none}
 nav a[aria-current=page]{color:var(--ink);font-weight:700}
-.who h4{margin:0 0 10px;font-size:14px;font-weight:500;color:var(--mute)}
-.who ul{list-style:none;margin:0;padding:0;columns:2;column-gap:28px}
-.who li{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--line);break-inside:avoid;font-size:15px}
+.cv{display:grid;gap:clamp(28px,3.4vw,44px)}
+.cv h3{margin:0 0 6px;font-size:13px;font-weight:700;letter-spacing:.14em;color:var(--ink)}
+.cv ul{list-style:none;margin:0;padding:0}
+.cv li{padding:9px 0;border-bottom:1px solid var(--line);font-size:15px;line-height:1.5}
+.cv li b{font-weight:600;margin-right:10px}
+.cv li span{color:var(--mute)}
 .team{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px 24px}
 .team div{border-top:1px solid var(--line);padding-top:12px;font-size:15px}
 .team small{display:block;font-size:13px;color:var(--mute);margin-bottom:4px}
@@ -222,7 +225,7 @@ dialog video{width:100%;max-height:78svh;background:#000;aspect-ratio:16/9}
       </div>
     </div>
     <div>
-      <div class="who"><h4 data-i="who">Réalisateurs avec qui il a le plus tourné</h4><ul id="dirs"></ul></div>
+      <div class="cv" id="cv"></div>
     </div>
   </div>
 </section>
@@ -265,12 +268,12 @@ const F=[...ADD,...(window.FILMS||[]).map(f=>({...f,key:keyOf(f),...(EF[keyOf(f)
 /* langues */
 const T={
 fr:{nGal:'Work',nFilms:'Films',nAbout:'À propos',role:'Directeur de la photographie',city:'Bruxelles',vProj:'Projets',search:'Rechercher un film, un réalisateur…',
-lead:"Directeur de la photographie belge basé à Bruxelles, membre de l'AFC et de la SBC. Séries, longs métrages, courts, clips et publicités.",who:'Réalisateurs avec qui il a le plus tourné',
+lead:"Directeur de la photographie belge basé à Bruxelles, membre de l'AFC et de la SBC. Séries, longs métrages, courts, clips et publicités.",short:'court métrage',
 rCom:'Publicité',rMv:'Clips &amp; publicité',rNar:'Fiction',rInt:'UK / International &amp; fiction',agency:'Représenté par <a href="https://kinou-4tv.pages.dev/" target="_blank" rel="noopener">kinou</a>, agence de directeurs de la photographie',
 rights:'Images © leurs ayants droit respectifs',close:'Fermer',all:'Tout',play:'▶ Lire le film',dir:'Réal.',dirL:'Réalisation',prodL:'Production',film:'film',films:'films',
 noFilm:'Aucun film ne correspond à cette recherche.',back:'← Work',prevP:'← Projet précédent',nextP:'Projet suivant →',cliL:'Client',imgL:'Image',noProj:'Aucun projet ne correspond à cette recherche.',fBook:'films dans ce book',fDirs:'réalisateurs',fMv:'clips musicaux',read:'Lire'},
 en:{nGal:'Work',nFilms:'Films',nAbout:'About',role:'Cinematographer',city:'Brussels',vProj:'Projects',search:'Search a film, a director…',
-lead:'Belgian cinematographer based in Brussels, member of the AFC and the SBC. Series, feature films, shorts, music videos and commercials.',who:'Directors he has worked with most',
+lead:'Belgian cinematographer based in Brussels, member of the AFC and the SBC. Series, feature films, shorts, music videos and commercials.',short:'short film',
 rCom:'Commercials',rMv:'Music videos &amp; commercials',rNar:'Narrative',rInt:'UK / International &amp; narrative',agency:'Represented by <a href="https://kinou-4tv.pages.dev/" target="_blank" rel="noopener">kinou</a>, cinematographers agency',
 rights:'Images © their respective owners',close:'Close',all:'All',play:'▶ Play film',dir:'Dir.',dirL:'Director',prodL:'Production',film:'film',films:'films',
 noFilm:'No film matches this search.',back:'← Work',prevP:'← Previous project',nextP:'Next project →',cliL:'Client',imgL:'Cinematography',noProj:'No project matches this search.',fBook:'films in this portfolio',fDirs:'directors',fMv:'music videos',read:'Play'}};
@@ -395,10 +398,27 @@ function openFilmPage(key){
 }
 function closeFilmPage(){gen++;fpl.innerHTML='';fst.innerHTML='';FP=null;document.title='Sacha Wiernik, directeur de la photographie'}
 
-/* chiffres et réalisateurs, calculés depuis la liste */
-const by={};F.forEach(f=>{if(!f.d||/wiernik/i.test(f.d))return;f.d.split(/,| & | et /).map(s=>s.trim()).filter(Boolean).forEach(d=>{by[d]=(by[d]||0)+1})});
-const top=Object.entries(by).sort((a,b)=>b[1]-a[1]).slice(0,10);
-const drawAbout=()=>{document.getElementById('dirs').innerHTML=top.map(([d,n])=>`<li>${esc(d)}</li>`).join('');
+/* CV de la page À propos, calculé depuis les films en ligne :
+   par catégorie, chaque réalisateur suivi de ses marques, artistes ou films */
+const fold=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9+&]+/g,' ').trim();
+const ALIAS={'fred de pontcharra':'Frédéric De Pontcharra','frederic de pontcharra':'Frédéric De Pontcharra','olivier ayach vidal':'Olivier Ayache Vidal','tony t datis':'Tony Datis'};
+const dirName=d=>{d=String(d||'').split(',').map(x=>x.trim()).filter(x=>x&&!/wiernik/i.test(x)).join(', ').replace(/\s+&\s+sacha wiernik/i,'').replace(/\s+/g,' ').trim();return ALIAS[fold(d)]||d};
+const GENERIC={'short film':'short','feature film teaser':''};
+const CVC=[['narrative','NARRATIVE'],['commercial','COMMERCIAL'],['music video','MUSIC VIDEO']];
+const drawAbout=()=>{
+  const html=CVC.map(([c,label])=>{
+    const rows=new Map();
+    F.filter(f=>(f.k||[]).includes(c)).forEach(f=>{
+      const d=dirName(f.d);if(!d&&c!=='narrative')return;
+      let w=String(f.g||f.t||'').replace(/\s*·\s*[^·]*$/,'').replace(/\s+(VF|VO|VOST)$/,'').trim(),gen=false;
+      if(fold(w) in GENERIC){w=GENERIC[fold(w)];gen=true;if(w)w=t(w)}
+      if(/reel/i.test(w))return;
+      const r=rows.get(fold(d))||{d,n:0,w:[],x:[]};r.n++;const L=gen?r.x:r.w;if(w&&!L.some(x=>fold(x)===fold(w)))L.push(w);rows.set(fold(d),r)});
+    rows.forEach(r=>r.w.push(...r.x));
+    const list=[...rows.values()].filter(r=>r.d||r.w.length).sort((a,b)=>(!a.d)-(!b.d)||b.n-a.n||a.d.localeCompare(b.d));
+    if(!list.length)return '';
+    return `<div><h3>${label}</h3><ul>${list.map(r=>`<li>${r.d?`<b>${esc(r.d)}</b>`:''}<span>${esc(r.w.join(', '))}</span></li>`).join('')}</ul></div>`}).join('');
+  document.getElementById('cv').innerHTML=html;
 };
 
 function setLang(l){lang=T[l]?l:'fr';try{localStorage.setItem('sw-lang',lang)}catch(_){}
