@@ -141,6 +141,7 @@ textarea{width:100%;height:220px;font:12px/1.4 ui-monospace,monospace;background
       <button type="button" class="primary" id="add">+ Ajouter un film</button>
       <a class="btn" href="index.html#apercu" target="_blank" rel="noopener">Aperçu du site</a>
       <button type="button" class="primary" id="pub">Publier sur le site</button>
+      <a class="btn primary" id="voir" href="index.html" target="_blank" rel="noopener" hidden>Voir le site ↗</a>
       <button type="button" id="undo">Annuler les changements</button>
       <button type="button" id="copy">Copier</button>
       <button type="button" id="export">Exporter une sauvegarde</button>
@@ -457,7 +458,7 @@ async function publish(){
     PUBS=JSON.stringify(D);
     for(const m of Object.keys(PEND))if(!JSON.stringify(D).includes('"'+m+'"'))delete PEND[m];
     for(const m of ml){window.FS_LOCAL[m]=PEND[m];delete PEND[m]}savePend();
-    draw();toast('Publié ! Le site est à jour');
+    draw();$('voir').hidden=false;toast('Publié ! Le site est à jour');
   }catch(e){toast('Échec de la publication : '+e.message)}
   finally{busy=false;b.disabled=false;b.textContent='Publier sur le site'}
 }
