@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sacha Wiernik, directeur de la photographie</title>
+<title>Sacha Wiernik, cinematographer</title>
 <meta name="claude:search" content="Site portfolio d'un directeur de la photographie : une bobine plein écran, une galerie de projets en mosaïque à trier par catégorie, avec visionneuse d'images et lecteur vidéo. Fond noir de salle de projection, photogrammes 16/9, contact agence en bas de page. Aussi : showreel, book de chef opérateur.">
-<meta name="description" content="Sacha Wiernik, AFC, SBC — directeur de la photographie belge basé à Bruxelles. Fiction, publicité, clips. Représenté par kinou.">
+<meta name="description" content="Sacha Wiernik, AFC, SBC, Belgian cinematographer based in Brussels. Narrative, commercials, music videos. Represented by kinou.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
@@ -28,6 +28,8 @@ header.top{position:fixed;inset:0 0 auto;z-index:20;display:flex;align-items:cen
 header.top.solid{background:#0b0b0aee;backdrop-filter:blur(8px)}
 .mark{font-weight:700;font-size:16px;letter-spacing:0;text-decoration:none;white-space:nowrap}
 .mark i{font-style:normal;color:var(--red)}
+.mark{display:inline-block;line-height:1.15}
+.mark span{display:block;font-weight:400;font-size:12px;letter-spacing:.06em;color:var(--mute);margin-top:2px}
 .mark small{font-weight:400;font-size:10.5px;letter-spacing:.14em;margin-left:.45em;vertical-align:.12em;color:var(--ink)}
 .lang{display:inline-flex;align-items:center;margin-left:6px}
 .lang button{font:inherit;font-size:14px;color:var(--mute);background:none;border:0;padding:8px 5px;min-height:40px;cursor:pointer}
@@ -184,7 +186,7 @@ dialog video{width:100%;max-height:78svh;background:#000;aspect-ratio:16/9}
 .lb button{font:inherit;font-size:15px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:99px;min-height:44px;min-width:44px;padding:0 16px;cursor:pointer}
 .lb button:hover{border-color:var(--ink)}
 @media(max-width:980px){.sheet{grid-template-columns:repeat(2,minmax(0,1fr))}.about{grid-template-columns:minmax(0,1fr)}.team{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:600px){.sheet{grid-template-columns:minmax(0,1fr)}.who ul{columns:1}.team{grid-template-columns:minmax(0,1fr)}.search{flex:1 1 100%}.bar{position:static}nav{gap:4px 14px}.hero{height:78svh}}
+@media(max-width:600px){.sheet{grid-template-columns:minmax(0,1fr)}.who ul{columns:1}.team{grid-template-columns:minmax(0,1fr)}.search{flex:1 1 100%}.bar{position:static}nav{gap:4px 12px;font-size:13px;flex-wrap:nowrap}.mark{font-size:14px}.mark small{font-size:9px;letter-spacing:.08em}.mark span{font-size:11px}.hero{height:78svh}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.rec::before{animation:none}.frame img{transition:none}}
 /* curseur : un point jaune (ordinateur seulement ; sur écran tactile rien ne change) */
 html.dot,html.dot *{cursor:none!important}
@@ -197,11 +199,11 @@ html.dot,html.dot *{cursor:none!important}
 </head>
 <body data-page="home">
 <header class="top" id="top">
-  <a class="mark" href="#" aria-label="Sacha Wiernik, AFC, SBC">Sacha Wiernik <small>AFC · SBC</small><i>.</i></a>
-  <nav aria-label="Sections"><a href="#films" data-i="nGal">Work</a><a href="#apropos" data-i="nAbout">À propos</a><a href="#contact">Contact</a><span class="lang" role="group" aria-label="Langue / Language"><button type="button" data-l="fr">FR</button><button type="button" data-l="en">EN</button></span></nav>
+  <a class="mark" href="#" aria-label="Sacha Wiernik, AFC, SBC, cinematographer">Sacha Wiernik <small>AFC · SBC</small><i>.</i><span>Cinematographer</span></a>
+  <nav aria-label="Sections"><a href="#films" data-i="nGal">Work</a><a href="#apropos" data-i="nAbout">About</a><a href="#contact">Contact</a></nav>
 </header>
 
-<section class="hero home" aria-label="Bobine">
+<section class="hero home" aria-label="Reel">
   <img id="heroImg" alt="">
   <video id="heroVid" muted loop playsinline autoplay preload="auto" aria-hidden="true"></video>
   <div class="cap wrap">
@@ -213,8 +215,8 @@ html.dot,html.dot *{cursor:none!important}
 <main id="films" class="home">
   <div class="bar">
     <div class="wrap">
-      <div class="cats" role="group" aria-label="Catégories" id="tabs"></div>
-      <div class="cats subs" role="group" aria-label="Sous-catégories" id="subs" hidden></div>
+      <div class="cats" role="group" aria-label="Categories" id="tabs"></div>
+      <div class="cats subs" role="group" aria-label="Subcategories" id="subs" hidden></div>
     </div>
   </div>
   <div class="wrap"><div class="gal" id="gal"></div></div>
@@ -295,8 +297,8 @@ lead:'Belgian cinematographer based in Brussels, member of the AFC and the SBC. 
 rCom:'Commercials',rMv:'Music videos &amp; commercials',rNar:'Narrative',rInt:'UK / International &amp; narrative',agency:'Represented by <a href="https://kinou-4tv.pages.dev/" target="_blank" rel="noopener">kinou</a>, cinematographers agency',
 rights:'Images © their respective owners',close:'Close',all:'All',play:'▶ Play film',dir:'Dir.',dirL:'Director',prodL:'Production',film:'film',films:'films',
 noFilm:'No film matches this search.',back:'← Work',prevP:'← Previous project',nextP:'Next project →',cliL:'Client',imgL:'Cinematography',noProj:'No project matches this search.',fBook:'films in this portfolio',fDirs:'directors',fMv:'music videos',read:'Play'}};
-let lang='fr';try{lang=localStorage.getItem('sw-lang')||((navigator.language||'fr').startsWith('fr')?'fr':'en')}catch(_){}
-if(!T[lang])lang='fr';
+/* site en anglais uniquement (les textes français restent dans T.fr si on veut un jour les rétablir) */
+let lang='en';
 const t=k=>T[lang][k];
 const nf=n=>n+' '+(n>1?t('films'):t('film'));
 const SLATE='https://d1ko11x0ybxl0h.cloudfront.net/',OURS='https://d3toxii6rvamjf.cloudfront.net/';
@@ -439,7 +441,7 @@ function openFilmPage(key){
   if(nb){fp.href='#film/'+encodeURIComponent(shown[(pi-1+shown.length)%shown.length].f[0].key);fn.href='#film/'+encodeURIComponent(shown[(pi+1)%shown.length].f[0].key)}
   return true;
 }
-function closeFilmPage(){gen++;fpl.innerHTML='';fst.innerHTML='';FP=null;document.title='Sacha Wiernik, directeur de la photographie'}
+function closeFilmPage(){gen++;fpl.innerHTML='';fst.innerHTML='';FP=null;document.title='Sacha Wiernik, cinematographer'}
 
 /* CV de la page À propos, calculé depuis les films en ligne :
    par catégorie, chaque réalisateur suivi de ses marques, artistes ou films */
@@ -486,13 +488,11 @@ const drawAbout=()=>{
   document.getElementById('cv').innerHTML=narr+block('DIRECTORS',dirs)+block('BRANDS',brands)+block('MUSIC VIDEOS',artists);
 };
 
-function setLang(l){lang=T[l]?l:'fr';try{localStorage.setItem('sw-lang',lang)}catch(_){}
+function setLang(l){lang=T[l]?l:'en';
   document.documentElement.lang=lang;
   document.querySelectorAll('[data-i]').forEach(e=>{e.innerHTML=t(e.dataset.i)});
   document.querySelectorAll('[data-ph]').forEach(e=>{e.placeholder=t(e.dataset.ph)});
-  document.querySelectorAll('.lang button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===lang));
   drawTabs();render();drawAbout()}
-document.querySelector('.lang').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setLang(b.dataset.l)});
 setLang(lang);
 /* pages : accueil (bobine + work), À propos, Contact */
 const route=()=>{const h=decodeURIComponent(location.hash.slice(1)),was=document.body.dataset.page;
