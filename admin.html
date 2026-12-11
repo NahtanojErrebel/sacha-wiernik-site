@@ -61,6 +61,21 @@ input[type=search]{flex:1 1 260px}
 .empty{padding:50px 0;text-align:center;color:var(--mute)}
 dialog{width:min(640px,94vw);background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:0}
 dialog::backdrop{background:#000c}
+dialog.ord{width:min(1200px,96vw);max-height:94vh}
+.oh{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;padding:16px 18px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:2}
+.oh h2{margin:0;font-size:20px}
+.otabs{display:flex;flex-wrap:wrap;gap:6px}
+.otabs button{min-height:36px;font-size:13px;letter-spacing:.06em}
+.otabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.ohint{margin:0;padding:12px 18px 0;color:var(--mute);font-size:14px}
+.ogal{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:14px 18px 18px;touch-action:pan-y}
+.ot{position:relative;aspect-ratio:2.35/1;overflow:hidden;background:var(--panel);border-radius:3px;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:pan-y}
+.ot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.ot .ol{position:absolute;left:0;right:0;bottom:0;padding:22px 10px 8px;background:linear-gradient(#0000,#000c);font-weight:600;font-size:14px;display:flex;justify-content:space-between;gap:8px}
+.ot .on{position:absolute;top:8px;left:8px;background:#000a;color:var(--ink);font-size:12px;font-weight:700;border-radius:99px;padding:2px 8px}
+.ot.drag{opacity:.25;outline:2px dashed var(--ink);outline-offset:-2px}
+.oghost{position:fixed;z-index:200;pointer-events:none;opacity:.92;box-shadow:0 12px 40px #000c;transform:rotate(1.5deg);cursor:grabbing}
+@media(max-width:600px){.ogal{gap:6px;padding:10px}.ot .ol{font-size:12px;padding:14px 6px 5px}}
 .dh{display:grid;grid-template-columns:160px minmax(0,1fr);gap:14px;padding:18px;border-bottom:1px solid var(--line)}
 .dh img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:3px}
 .dh h2{margin:0;font-size:18px;color:var(--ink)}
@@ -139,6 +154,7 @@ textarea{width:100%;height:220px;font:12px/1.4 ui-monospace,monospace;background
     <h1>Admin<small>Sacha Wiernik</small></h1>
     <div class="acts">
       <button type="button" class="primary" id="add">+ Ajouter un film</button>
+      <button type="button" id="ordb">Ordre des films</button>
       <a class="btn" href="index.html#apercu" target="_blank" rel="noopener">Aperçu du site</a>
       <button type="button" class="primary" id="pub">Publier sur le site</button>
       <a class="btn primary" id="voir" href="index.html" target="_blank" rel="noopener" hidden>Voir le site ↗</a>
@@ -204,6 +220,12 @@ textarea{width:100%;height:220px;font:12px/1.4 ui-monospace,monospace;background
 </dialog>
 <input type="file" id="fp" hidden>
 
+<dialog id="ord" class="ord" aria-labelledby="ordt">
+  <div class="oh"><h2 id="ordt">Ordre des films</h2><div class="otabs" id="otabs"></div><div style="display:flex;gap:8px"><button type="button" id="ordr">Ordre par défaut</button><button type="button" class="primary" id="ordc">Terminé</button></div></div>
+  <p class="ohint">Cliquez-glissez une vignette (ou maintenez-la du doigt) pour la déplacer. La grille est celle du site, en deux colonnes. Pensez ensuite à « Publier sur le site ».</p>
+  <div class="ogal" id="ogal"></div>
+</dialog>
+
 <dialog id="cp" aria-label="Contenu à copier"><form method="dialog"><label>Sauvegarde des réglages (contenu.js)<textarea id="cpt" readonly></textarea></label><div class="fa" style="padding:0"><button>Fermer</button></div></form></dialog>
 
 <script src="films.js"></script>
@@ -254,7 +276,7 @@ const BB=Object.fromEntries(BASE.map(f=>[f.key,f]));
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 const clone=o=>JSON.parse(JSON.stringify(o));
-const fix=d=>({hero:'',...d,films:d.films||{},ajouts:d.ajouts||[],stills:d.stills||{},crop:d.crop||{}});
+const fix=d=>({hero:'',...d,films:d.films||{},ajouts:d.ajouts||[],stills:d.stills||{},crop:d.crop||{},ordre:d.ordre||{}});
 let PUBS=JSON.stringify(fix(clone(window.CONTENU||{})));
 let D;try{D=JSON.parse(localStorage.getItem('sw-admin-draft'))}catch(_){}
 D=fix(D&&typeof D==='object'?D:JSON.parse(PUBS));
@@ -463,6 +485,48 @@ async function publish(){
   finally{busy=false;b.disabled=false;b.textContent='Publier sur le site'}
 }
 $('pub').onclick=publish;
+
+/* ordre des films par catégorie : même calcul de galerie que le site */
+const OCATS=[['featured','FEATURED'],['narrative','NARRATIVE'],['commercial','COMMERCIAL'],['music video','MUSIC VIDEO'],['director + dop','DIRECTOR + DOP']];
+const OCOM=['commercial','comedy','food','beauty / fashion','flashback'];
+const oIn=(f,c)=>c==='commercial'?f.k.some(k=>OCOM.includes(k))&&!f.k.includes('narrative')&&!f.k.includes('music video'):f.k.includes(c);
+let ocat='featured';
+function oProjects(c){
+  const F=all().filter(o=>!isOff(o)).map(o=>{const f=cur(o);return {...f,k:f.k||['commercial'],g:f.g||f.t}});
+  const P=[],m=new Map();F.forEach(f=>{if(!m.has(f.g)){const o={g:f.g,f:[]};m.set(f.g,o);P.push(o)}m.get(f.g).f.push(f)});
+  let L=P.map(p=>({...p,f:p.f.filter(f=>oIn(f,c))})).filter(p=>p.f.length);
+  if(c==='featured'){const fo=f=>f.fo??99;L.forEach(p=>p.f.sort((a,b)=>fo(a)-fo(b)));L.sort((a,b)=>fo(a.f[0])-fo(b.f[0]))}
+  const o=D.ordre[c];if(o){const ix=new Map(o.map((g,i)=>[g,i]));L.sort((a,b)=>(ix.has(a.g)?ix.get(a.g):-1)-(ix.has(b.g)?ix.get(b.g):-1))}
+  return L}
+const ogal=$('ogal');
+function drawOrd(){
+  $('otabs').innerHTML=OCATS.map(([k,l])=>`<button type="button" data-oc="${esc(k)}" aria-pressed="${k===ocat}">${esc(l)}</button>`).join('');
+  const L=oProjects(ocat);
+  ogal.innerHTML=L.length?L.map((p,i)=>`<div class="ot" data-g="${esc(p.g)}"><img src="${esc(thumb(p.f[0]))}" alt="" draggable="false"><span class="on">${i+1}</span><div class="ol"><span>${esc(p.g)}</span>${p.f.length>1?`<span style="color:var(--mute);font-weight:400">${p.f.length} films</span>`:''}</div></div>`).join(''):'<p style="color:var(--mute)">Aucun film en ligne dans cette catégorie.</p>';
+}
+function saveOrd(){D.ordre[ocat]=[...ogal.querySelectorAll('.ot')].map(e=>e.dataset.g);ogal.querySelectorAll('.ot .on').forEach((e,i)=>e.textContent=i+1);save();stats()}
+$('ordb').onclick=()=>{drawOrd();$('ord').showModal()};
+$('ordc').onclick=()=>{$('ord').close();draw()};
+$('ord').addEventListener('close',()=>draw());
+$('otabs').addEventListener('click',e=>{const b=e.target.closest('[data-oc]');if(b){ocat=b.dataset.oc;drawOrd()}});
+$('ordr').onclick=()=>{delete D.ordre[ocat];save();drawOrd();stats();toast('Ordre par défaut rétabli pour '+OCATS.find(c=>c[0]===ocat)[1])};
+/* glisser-déposer à la souris et au doigt (pointer events) */
+{let el=null,gh=null,sx=0,sy=0,ox=0,oy=0,on=false,timer=0,touch=false,ly=0,raf=0;
+ const scroller=$('ord');
+ const start=e=>{const r=el.getBoundingClientRect();gh=el.cloneNode(true);gh.classList.add('oghost');gh.style.width=r.width+'px';gh.style.height=r.height+'px';ox=sx-r.left;oy=sy-r.top;document.body.appendChild(gh);el.classList.add('drag');on=true;move(e)};
+ const autoscroll=()=>{if(!on)return;const r=scroller.getBoundingClientRect(),m=70;let d=0;if(ly<r.top+m)d=-(r.top+m-ly)/4;else if(ly>r.bottom-m)d=(ly-(r.bottom-m))/4;if(d)scroller.scrollTop+=d;raf=requestAnimationFrame(autoscroll)};
+ const move=e=>{gh.style.left=(e.clientX-ox)+'px';gh.style.top=(e.clientY-oy)+'px';ly=e.clientY;if(!raf)raf=requestAnimationFrame(autoscroll);
+   const t=document.elementFromPoint(e.clientX,e.clientY)?.closest('.ot');if(!t||t===el||!ogal.contains(t))return;
+   const a=[...ogal.children],i=a.indexOf(el),j=a.indexOf(t);ogal.insertBefore(el,j>i?t.nextSibling:t)};
+ const end=()=>{clearTimeout(timer);if(on){gh.remove();el.classList.remove('drag');saveOrd()}cancelAnimationFrame(raf);raf=0;on=false;el=null;gh=null};
+ ogal.addEventListener('pointerdown',e=>{const t=e.target.closest('.ot');if(!t||e.button>0)return;el=t;sx=e.clientX;sy=e.clientY;touch=e.pointerType!=='mouse';
+   t.setPointerCapture&&t.setPointerCapture(e.pointerId);if(touch)timer=setTimeout(()=>{if(el)start(e)},250)});
+ ogal.addEventListener('pointermove',e=>{if(!el)return;if(on){e.preventDefault();move(e);return}
+   if(Math.hypot(e.clientX-sx,e.clientY-sy)>6){if(touch){clearTimeout(timer);el=null}else start(e)}});
+ ogal.addEventListener('pointerup',end);ogal.addEventListener('pointercancel',end);
+ ogal.addEventListener('touchmove',e=>{if(on)e.preventDefault()},{passive:false});
+ ogal.addEventListener('contextmenu',e=>{if(e.target.closest('.ot'))e.preventDefault()});
+}
 
 /* export */
 const content=()=>`/* Réglages du site, générés par admin.html le ${new Date().toLocaleString('fr-FR')}. */\nwindow.CONTENU=${JSON.stringify(D,null,1)};\n`;

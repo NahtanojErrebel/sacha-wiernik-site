@@ -326,6 +326,7 @@ const io=new IntersectionObserver(es=>es.forEach(e=>{const v=e.target.querySelec
 function renderGal(){
   shown=P.map(p=>({...p,f:p.f.filter(f=>has(f))})).filter(p=>p.f.length);
   if(cat==='featured'){const fo=f=>f.fo??99;shown.forEach(p=>p.f.sort((a,b)=>fo(a)-fo(b)));shown.sort((a,b)=>fo(a.f[0])-fo(b.f[0]))}
+  {const o=(E.ordre||{})[cat];if(o){const ix=new Map(o.map((g,i)=>[g,i]));shown.sort((a,b)=>(ix.has(a.g)?ix.get(a.g):-1)-(ix.has(b.g)?ix.get(b.g):-1))}}
   io.disconnect();
   gal.innerHTML=shown.length?shown.map((p,n)=>`<a class="pc" data-n="${n}" href="#film/${encodeURIComponent(p.f[0].key)}" aria-label="${esc(p.g)}">
     <div class="mos m1"><img loading="lazy" decoding="async" src="${esc(p.f[0].i)}" alt=""></div><div class="lab"><b>${esc(p.g)}</b>${p.f.length>1?`<span>${nf(p.f.length)}</span>`:''}</div></a>`).join('')
