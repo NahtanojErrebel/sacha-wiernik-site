@@ -2,7 +2,7 @@
    La configuration ci-dessous est publique par nature : la sécurité vient des règles Firestore,
    qui n'autorisent l'écriture qu'aux deux adresses de l'admin. */
 window.FB_CFG={apiKey:"AIzaSyA8gMBL6Hv6f9QENK2erG5xm0mWWYBfM0g",authDomain:"sacha-wiernik-site.firebaseapp.com",projectId:"sacha-wiernik-site",appId:"1:733013680829:web:fd58593ac031fd41c34dd4"};
-window.FB_EDITORS=['sacha@sachawiernik.com','jlbwebsitemaking@gmail.com'];
+window.FB_EDITORS=['sacha@sachawiernik.com','jlbwebsitemaking@gmail.com','leberrejonathan@gmail.com'];
 window.FS_DOCS='https://firestore.googleapis.com/v1/projects/sacha-wiernik-site/databases/(default)/documents/';
 (function(){
   const key='?key='+FB_CFG.apiKey;
