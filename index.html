@@ -102,6 +102,9 @@ nav a[aria-current=page]{color:var(--ink);font-weight:700}
 .poster:hover img{transform:translateY(-3px)}
 .poster b{font-weight:600}.poster span{color:var(--mute);font-size:12px}
 .cv .more{margin-top:10px}
+.names{margin:8px 0 0;font-size:16px;line-height:1.7}
+.names span{white-space:nowrap}
+.names span:not(:last-child)::after{content:"·";margin:0 .55em;color:var(--mute)}
 @media(max-width:600px){.posters{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 10px}}
 .team{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px 24px}
 .team div{border-top:1px solid var(--line);padding-top:12px;font-size:15px}
@@ -409,7 +412,7 @@ function closeFilmPage(){gen++;fpl.innerHTML='';fst.innerHTML='';FP=null;documen
 /* CV de la page À propos, calculé depuis les films en ligne :
    par catégorie, chaque réalisateur suivi de ses marques, artistes ou films */
 const fold=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9+&]+/g,' ').trim();
-const ALIAS={'fred de pontcharra':'Frédéric De Pontcharra','frederic de pontcharra':'Frédéric De Pontcharra','olivier ayach vidal':'Olivier Ayache Vidal','tony t datis':'Tony Datis'};
+const ALIAS={'fred de pontcharra':'Frédéric De Pontcharra','frederic de pontcharra':'Frédéric De Pontcharra','olivier ayach vidal':'Olivier Ayache Vidal','tony t datis':'Tony Datis','souphie boudre':'Sophie Boudre','frank devos':'Franck Devos'};
 const dirName=d=>{d=String(d||'').split(',').map(x=>x.trim()).filter(x=>x&&!/wiernik/i.test(x)).join(', ').replace(/\s+&\s+sacha wiernik/i,'').replace(/\s+/g,' ').trim();return ALIAS[fold(d)]||d};
 const GENERIC={'short film':'short','feature film teaser':''};
 const CVC=[['narrative','NARRATIVE'],['commercial','COMMERCIAL'],['music video','MUSIC VIDEO']];
@@ -434,24 +437,28 @@ const FICTION=[ /* [titre, type, année, id IMDb, affiche] */
   ['Les belles salades','short',1999,'',''],
   ['Le mystère des tombes gelées de Sibérie','short',1993,'',''],
   ['Nature morte avec femme','short',1993,'','']];
+/* listes sous NARRATIVE, calculées depuis les films en ligne (+ clips de la filmographie IMDb) */
+const ARTIST={'il est ou le bonheur':'Christophe Maé','patrice ft selah sue':'Patrice, Selah Sue','new york':''};
+/* marques : regroupe les déclinaisons ; '' = titre de film qui n'est pas une marque */
+const BRAND={'kinder bueno':'Kinder','kinder maxi':'Kinder','yoplait perle de lait':'Yoplait','renault la drague':'Renault','renault le cheque':'Renault','wolksvagen golf':'Volkswagen',
+  'comedie+ chien':'Comédie+','comedie+ dieu':'Comédie+','comedie+ docteur':'Comédie+','haribo tagada':'Haribo','nivea pure & sensitive':'Nivea','red by sfr':'SFR','unilever signal':'Signal',
+  'white now gold':'Signal','mcdonald s les grandes salades':"McDonald's",'l oreal colorista':"L'Oréal",'lancome':'Lancôme','body optix asia':'Body Optix','potimus motorola':'Motorola','c3':'Citroën','vox lysopaine':'Lysopaïne',
+  'ada':'','babysitter':'','bebe':'','candidat':'','energie':'','europe':'','jeremy':'','jumeaux':'','kidnapping':'','mariage':'','reussir':'','somnambule':'','sophie saillet':'','spooks':'',
+  'subir':'','vapeur':'','veillee':'','yes':'','tenis open':'','werewolf':'','mike horn':'','mvms':'','jour de match':'','teddy riner et l equipe de france':'','chez julie':'','chez lucien':'',
+  'tiko':'','applis utile':'','scratch to win':'','organic care':'','mosaert':'','food reel':'','frederic':'','florine':'','febiac 3':''};
+const IMDB_ARTISTS=['Céline Dion','Marc Almond','Santa','Vanessa Paradis','Stromae','Orelsan & Gringe'];
+const uniqSort=a=>{const m=new Map();a.map(x=>String(x||'').trim()).filter(Boolean).forEach(x=>{if(!m.has(fold(x)))m.set(fold(x),x)});return [...m.values()].sort((x,y)=>x.localeCompare(y,'fr',{sensitivity:'base'}))};
 const drawAbout=()=>{
-  const html=CVC.map(([c,label])=>{
-    if(c==='narrative'){
-      const withP=FICTION.filter(x=>x[4]),noP=FICTION.filter(x=>!x[4]);
-      return `<div><h3>${label}</h3><div class="posters">${withP.map(([ti,ty,y,id,ph])=>`<a class="poster" href="https://www.imdb.com/title/${id}/" target="_blank" rel="noopener"><img loading="lazy" decoding="async" src="https://m.media-amazon.com/images/M/${ph}._V1_QL75_UX300_.jpg" alt="${esc(ti)}"><b>${esc(ti)}</b><span>${esc(t('ty_'+ty))}, ${y}</span></a>`).join('')}</div>`
-        +(noP.length?`<ul class="more">${noP.map(([ti,ty,y])=>`<li><b>${esc(ti)}</b><span>${esc(t('ty_'+ty))}, ${y}</span></li>`).join('')}</ul>`:'')+`</div>`}
-    const rows=new Map();
-    F.filter(f=>(f.k||[]).includes(c)).forEach(f=>{
-      const d=dirName(f.d);if(!d&&c!=='narrative')return;
-      let w=String(f.g||f.t||'').replace(/\s*·\s*[^·]*$/,'').replace(/\s+(VF|VO|VOST)$/,'').trim(),gen=false;
-      if(fold(w) in GENERIC){w=GENERIC[fold(w)];gen=true;if(w)w=t(w)}
-      if(/reel/i.test(w))return;
-      const r=rows.get(fold(d))||{d,n:0,w:[],x:[]};r.n++;const L=gen?r.x:r.w;if(w&&!L.some(x=>fold(x)===fold(w)))L.push(w);rows.set(fold(d),r)});
-    rows.forEach(r=>r.w.push(...r.x));
-    const list=[...rows.values()].filter(r=>r.d||r.w.length).sort((a,b)=>(!a.d)-(!b.d)||b.n-a.n||a.d.localeCompare(b.d));
-    if(!list.length)return '';
-    return `<div><h3>${label}</h3><ul>${list.map(r=>`<li>${r.d?`<b>${esc(r.d)}</b>`:''}<span>${esc(r.w.join(', '))}</span></li>`).join('')}</ul></div>`}).join('');
-  document.getElementById('cv').innerHTML=html;
+  const withP=FICTION.filter(x=>x[4]),noP=FICTION.filter(x=>!x[4]);
+  const narr=`<div><h3>NARRATIVE</h3><div class="posters">${withP.map(([ti,ty,y,id,ph])=>`<a class="poster" href="https://www.imdb.com/title/${id}/" target="_blank" rel="noopener"><img loading="lazy" decoding="async" src="https://m.media-amazon.com/images/M/${ph}._V1_QL75_UX300_.jpg" alt="${esc(ti)}"><b>${esc(ti)}</b><span>${esc(t('ty_'+ty))}, ${y}</span></a>`).join('')}</div>`
+    +(noP.length?`<ul class="more">${noP.map(([ti,ty,y])=>`<li><b>${esc(ti)}</b><span>${esc(t('ty_'+ty))}, ${y}</span></li>`).join('')}</ul>`:'')+`</div>`;
+  const name=f=>String(f.g||f.t||'').replace(/\s*·\s*[^·]*$/,'').trim();
+  const split=d=>String(d||'').split(/\s*,\s*|\s+et\s+/).flatMap(x=>{const a=x.split(/\s+&\s+/);return a.length>1&&a.every(y=>/\s/.test(y))?a:[x]}).map(x=>x.trim()).filter(x=>x&&!/wiernik/i.test(x)).map(x=>ALIAS[fold(x)]||x);
+  const dirs=uniqSort(F.flatMap(f=>split(f.d)));
+  const brands=uniqSort(F.filter(f=>inCat(f,'commercial')||f.k.includes('director + dop')).map(f=>{const w=name(f),k=fold(w);return k in BRAND?BRAND[k]:w}).filter(w=>w&&!/reel/i.test(w)));
+  const artists=uniqSort([...F.filter(f=>f.k.includes('music video')).flatMap(f=>{const w=name(f),k=fold(w);return k in ARTIST?ARTIST[k].split(', '):[w]}),...IMDB_ARTISTS]);
+  const block=(h,l)=>l.length?`<div><h3>${h}</h3><p class="names">${l.map(x=>`<span>${esc(x)}</span>`).join(' ')}</p></div>`:'';
+  document.getElementById('cv').innerHTML=narr+block('DIRECTORS',dirs)+block('BRANDS',brands)+block('MUSIC VIDEOS',artists);
 };
 
 function setLang(l){lang=T[l]?l:'fr';try{localStorage.setItem('sw-lang',lang)}catch(_){}
