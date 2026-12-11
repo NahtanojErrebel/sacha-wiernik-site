@@ -270,7 +270,7 @@ if(location.hash==='#apercu'){try{const d=JSON.parse(localStorage.getItem('sw-ad
 const EF=E.films||{};
 const ytId=u=>(String(u||'').match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([\w-]{11})/)||[])[1];
 const vmId=u=>(String(u||'').match(/vimeo\.com\/(?:video\/)?(\d+)/)||[])[1];
-const embedUrl=u=>{const y=ytId(u);if(y)return 'https://www.youtube-nocookie.com/embed/'+y+'?autoplay=1&rel=0';const v=vmId(u);return v?'https://player.vimeo.com/video/'+v+'?autoplay=1':''};
+const embedUrl=u=>{const y=ytId(u);if(y)return 'https://www.youtube-nocookie.com/embed/'+y+'?rel=0';const v=vmId(u);return v?'https://player.vimeo.com/video/'+v:''};
 const ADD=(E.ajouts||[]).map(a=>({z:1,vz:1,pv:'',c:'',d:'',p:'',k:['commercial'],...a,g:a.g||a.t,i:a.i||(ytId(a.v)?'https://img.youtube.com/vi/'+ytId(a.v)+'/hqdefault.jpg':'')}));
 const ST=E.stills||{};
 const F=[...ADD,...(window.FILMS||[]).map(f=>({...f,key:keyOf(f),...(EF[keyOf(f)]||{})}))].filter(f=>!f.off).map((f,i)=>({...f,id:i}));
@@ -360,26 +360,48 @@ const lumaBars=(cv)=>{const W=160,H=Math.max(2,Math.round(W*cv.height/cv.width))
   const row=j=>{let m=0;for(let i=0;i<W;i+=2)m=Math.max(m,L(i,j));return m<24},col=i=>{let m=0;for(let j=0;j<H;j+=2)m=Math.max(m,L(i,j));return m<24};
   let t=0,b=0,l=0,r=0;while(t<H/2&&row(t))t++;while(b<H/2&&row(H-1-b))b++;while(l<W/2&&col(l))l++;while(r<W/2&&col(W-1-r))r++;
   return{y:Math.min(t,b)/H,x:Math.min(l,r)/W}};
-/* tire 8 images de la vidéo et enlève les bandes noires communes à toutes */
-async function autoStills(f,id,n=8){
+/* netteté d'une image : énergie des détails fins dans chacune des 4 directions, on garde la plus faible.
+   Un plan flou (mise au point) n'a de détail dans aucune direction ; un plan en mouvement n'en a plus
+   dans le sens du mouvement. Les plans noirs ou unis sont aussi écartés. */
+const sharp=(cv)=>{const W=480,H=Math.max(4,Math.round(W*cv.height/cv.width)),c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(cv,0,0,W,H);const d=x.getImageData(0,0,W,H).data;
+  const g=new Float32Array(W*H);let sum=0,sum2=0;for(let i=0;i<W*H;i++){const l=.3*d[i*4]+.59*d[i*4+1]+.11*d[i*4+2];g[i]=l;sum+=l;sum2+=l*l}
+  const mean=sum/(W*H),sd=Math.sqrt(Math.max(0,sum2/(W*H)-mean*mean));
+  const off=[1,W,W+1,W-1],e=[0,0,0,0];let n=0;const x0=Math.round(W*.08),x1=Math.round(W*.92),y0=Math.round(H*.1),y1=Math.round(H*.9);
+  for(let j=y0;j<y1;j++)for(let i=x0;i<x1;i++){const k=j*W+i;for(let q=0;q<4;q++){const t=2*g[k]-g[k+off[q]]-g[k-off[q]];e[q]+=t*t}n++}
+  const v=Math.min(...e)/n;return(mean<18||sd<12)?v*.05:v};
+/* empreinte d'une image (32×18 en niveaux de gris, normalisée) pour repérer deux images du même plan */
+const sig=(cv)=>{const m1=document.createElement('canvas');m1.width=160;m1.height=90;const y=m1.getContext('2d');y.imageSmoothingQuality='high';y.drawImage(cv,0,0,160,90);
+  const c=document.createElement('canvas');c.width=32;c.height=18;const x=c.getContext('2d',{willReadFrequently:true});x.imageSmoothingQuality='high';x.drawImage(m1,0,0,32,18);const d=x.getImageData(0,0,32,18).data,o=new Float32Array(576);let m=0,v=0;for(let i=0;i<576;i++){o[i]=.3*d[i*4]+.59*d[i*4+1]+.11*d[i*4+2];m+=o[i]}m/=576;for(let i=0;i<576;i++)v+=(o[i]-m)**2;const sd=Math.sqrt(v/576)||1;for(let i=0;i<576;i++)o[i]=(o[i]-m)/sd;return o};
+/* même plan = compositions très corrélées */
+const samePlan=(a,b)=>{let t=0;for(let i=0;i<a.length;i++)t+=a[i]*b[i];return t/a.length>.75};
+/* garde les images nettes (au moins la moitié de la netteté médiane des meilleures), 8 si possible sinon 6,
+   une seule par plan (au besoin 4), en évitant deux images voisines dans le film, puis les remet dans l'ordre du film */
+const pickBest=(sc,n,same=()=>false)=>{const ix=sc.map((s,i)=>[s,i]).filter(a=>a[0]>=0).sort((a,b)=>b[0]-a[0]);if(!ix.length)return[];
+  const top=ix.slice(0,n).map(a=>a[0]),med=top[Math.floor((top.length-1)/2)],good=ix.filter(a=>a[0]>=med*.5).map(a=>a[1]),all=ix.map(a=>a[1]);
+  const uniq=l=>l.filter((i,k)=>!l.slice(0,k).some(j=>same(i,j))),gu=uniq(good),au=uniq(all);
+  const want=gu.length>=n?n:au.length>=6?6:au.length>=4?4:au.length,out=[];
+  for(const pool of [gu,au])for(const gap of [2,1]){for(const i of pool){if(out.length>=want)break;if(!out.includes(i)&&out.every(j=>Math.abs(j-i)>=gap&&!same(i,j)))out.push(i)}}
+  return out.sort((a,b)=>a-b)};
+/* tire 24 images de la vidéo, garde les 8 plus nettes et enlève les bandes noires communes à toutes */
+async function autoStills(f,id,n=8,cand=24){
   if(SC[f.key])return SC[f.key];
   const u=f.v;let src='';if(u.startsWith(SLATE))src=u+'?cors=1';else if(/^media\//.test(u)||u.startsWith(location.origin))src=u;
   const y=ytId(u);if(!src&&y)return SC[f.key]={ar:'16/9',u:['hqdefault','1','2','3'].map(k=>`https://img.youtube.com/vi/${y}/${k==='hqdefault'?k:'hq'+k}.jpg`)};
   if(!src)return null;
-  /* 4 lecteurs cachés en parallèle, 2 images chacun */
+  /* 6 lecteurs cachés en parallèle, 4 images chacun */
   const mk=()=>{const v=document.createElement('video');v.crossOrigin='anonymous';v.muted=true;v.preload='auto';v.playsInline=true;return v};
   const wait=(v,ev,ms)=>new Promise((ok,ko)=>{const tm=setTimeout(()=>ko(new Error('timeout')),ms);v.addEventListener(ev,()=>{clearTimeout(tm);ok()},{once:true});v.addEventListener('error',()=>{clearTimeout(tm);ko(new Error('err'))},{once:true})});
   const v0=mk();try{v0.src=src;await wait(v0,'loadedmetadata',20000)}catch(_){return null}
-  const d=v0.duration||0,W=Math.min(1280,v0.videoWidth||1280),H=Math.round(W*(v0.videoHeight||720)/(v0.videoWidth||1280)),cvs=new Array(n).fill(null);let tainted=false;
+  const d=v0.duration||0,W=Math.min(1280,v0.videoWidth||1280),H=Math.round(W*(v0.videoHeight||720)/(v0.videoWidth||1280)),cvs=new Array(cand).fill(null);let tainted=false;
   const worker=async(v,idx)=>{try{if(!v.src){v.src=src;await wait(v,'loadedmetadata',20000)}}catch(_){return}
-    for(const i of idx){if(id!==gen||tainted)return;v.currentTime=d*(.07+.86*i/(n-1));try{await wait(v,'seeked',15000)}catch(_){continue}
+    for(const i of idx){if(id!==gen||tainted)return;v.currentTime=d*(.05+.9*i/(cand-1));try{await wait(v,'seeked',15000)}catch(_){continue}
       const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.drawImage(v,0,0,W,H);
-      try{x.getImageData(0,0,1,1)}catch(_){tainted=true;return}cvs[i]=c}
+      try{x.getImageData(0,0,1,1)}catch(_){tainted=true;return}cvs[i]=c;c.s=sharp(c);c.g=sig(c)}
     v.removeAttribute('src');v.load()};
-  const K=4,vids=[v0,mk(),mk(),mk()];
-  await Promise.all(vids.map((v,k)=>worker(v,Array.from({length:n},(_,i)=>i).filter(i=>i%K===k))));
+  const K=6,vids=[v0,mk(),mk(),mk(),mk(),mk()];
+  await Promise.all(vids.map((v,k)=>worker(v,Array.from({length:cand},(_,i)=>i).filter(i=>i%K===k))));
   if(id!==gen||tainted)return null;
-  const ok=cvs.filter(Boolean);if(!ok.length)return null;cvs.length=0;cvs.push(...ok);
+  const best=pickBest(cvs.map(c=>c?c.s:-1),n,(i,j)=>samePlan(cvs[i].g,cvs[j].g));if(!best.length)return null;const ok=best.map(i=>cvs[i]);cvs.length=0;cvs.push(...ok);
   const bs=cvs.map(lumaBars),bx=Math.min(...bs.map(b=>b.x)),by=Math.min(...bs.map(b=>b.y));
   const sx=bx>.01?Math.ceil(W*bx)+2:0,sy=by>.01?Math.ceil(H*by)+2:0,cw=W-2*sx,ch=H-2*sy;
   const urls=await Promise.all(cvs.map(c=>{const o=document.createElement('canvas');o.width=cw;o.height=ch;o.getContext('2d').drawImage(c,sx,sy,cw,ch,0,0,cw,ch);
@@ -397,7 +419,7 @@ function openFilmPage(key){
   document.title=(p.g||f.t)+' · Sacha Wiernik';
   const em=embedUrl(f.v);
   if(em)fpl.innerHTML=`<iframe src="${esc(em)}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen title="${esc(f.t)}"></iframe>`;
-  else{fpl.innerHTML=`<video controls playsinline preload="metadata" poster="${esc(f.i)}"></video>`;const v=fpl.querySelector('video');v.addEventListener('error',fallback);setSrc(v,f.v);v.play().catch(()=>{})}
+  else{fpl.innerHTML=`<video controls playsinline preload="metadata" poster="${esc(f.i)}"></video>`;const v=fpl.querySelector('video');v.addEventListener('error',fallback);setSrc(v,f.v)}
   document.getElementById('fothers').innerHTML=p.f.length>1?p.f.map(x=>`<a href="#film/${encodeURIComponent(x.key)}"${x.key===key?' aria-current="page"':''}>${esc(x.t)}</a>`).join(''):'';
   const fs=f.fst||ST[f.key];
   if(fs&&fs.length)drawStills({u:fs.slice(0,8)});
