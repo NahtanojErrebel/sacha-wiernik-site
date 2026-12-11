@@ -96,6 +96,13 @@ nav a[aria-current=page]{color:var(--ink);font-weight:700}
 .cv li{padding:9px 0;border-bottom:1px solid var(--line);font-size:15px;line-height:1.5}
 .cv li b{font-weight:600;margin-right:10px}
 .cv li span{color:var(--mute)}
+.posters{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:22px 14px;margin:12px 0 4px}
+.poster{display:grid;gap:4px;align-content:start;text-decoration:none;color:inherit;font-size:13px;line-height:1.35}
+.poster img{width:100%;aspect-ratio:2/3;object-fit:cover;background:var(--panel);border-radius:2px;margin-bottom:6px;transition:transform .3s}
+.poster:hover img{transform:translateY(-3px)}
+.poster b{font-weight:600}.poster span{color:var(--mute);font-size:12px}
+.cv .more{margin-top:10px}
+@media(max-width:600px){.posters{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 10px}}
 .team{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px 24px}
 .team div{border-top:1px solid var(--line);padding-top:12px;font-size:15px}
 .team small{display:block;font-size:13px;color:var(--mute);margin-bottom:4px}
@@ -268,12 +275,12 @@ const F=[...ADD,...(window.FILMS||[]).map(f=>({...f,key:keyOf(f),...(EF[keyOf(f)
 /* langues */
 const T={
 fr:{nGal:'Work',nFilms:'Films',nAbout:'À propos',role:'Directeur de la photographie',city:'Bruxelles',vProj:'Projets',search:'Rechercher un film, un réalisateur…',
-lead:"Directeur de la photographie belge basé à Bruxelles, membre de l'AFC et de la SBC. Séries, longs métrages, courts, clips et publicités.",short:'court métrage',
+lead:"Directeur de la photographie belge basé à Bruxelles, membre de l'AFC et de la SBC. Séries, longs métrages, courts, clips et publicités.",short:'court métrage',ty_serie:'Série TV',ty_tv:'Téléfilm',ty_feat:'Long métrage',ty_featAdd:'Long métrage, image additionnelle',ty_short:'Court métrage',ty_doc:'Documentaire',
 rCom:'Publicité',rMv:'Clips &amp; publicité',rNar:'Fiction',rInt:'UK / International &amp; fiction',agency:'Représenté par <a href="https://kinou-4tv.pages.dev/" target="_blank" rel="noopener">kinou</a>, agence de directeurs de la photographie',
 rights:'Images © leurs ayants droit respectifs',close:'Fermer',all:'Tout',play:'▶ Lire le film',dir:'Réal.',dirL:'Réalisation',prodL:'Production',film:'film',films:'films',
 noFilm:'Aucun film ne correspond à cette recherche.',back:'← Work',prevP:'← Projet précédent',nextP:'Projet suivant →',cliL:'Client',imgL:'Image',noProj:'Aucun projet ne correspond à cette recherche.',fBook:'films dans ce book',fDirs:'réalisateurs',fMv:'clips musicaux',read:'Lire'},
 en:{nGal:'Work',nFilms:'Films',nAbout:'About',role:'Cinematographer',city:'Brussels',vProj:'Projects',search:'Search a film, a director…',
-lead:'Belgian cinematographer based in Brussels, member of the AFC and the SBC. Series, feature films, shorts, music videos and commercials.',short:'short film',
+lead:'Belgian cinematographer based in Brussels, member of the AFC and the SBC. Series, feature films, shorts, music videos and commercials.',short:'short film',ty_serie:'TV series',ty_tv:'TV movie',ty_feat:'Feature film',ty_featAdd:'Feature film, additional photography',ty_short:'Short film',ty_doc:'Documentary',
 rCom:'Commercials',rMv:'Music videos &amp; commercials',rNar:'Narrative',rInt:'UK / International &amp; narrative',agency:'Represented by <a href="https://kinou-4tv.pages.dev/" target="_blank" rel="noopener">kinou</a>, cinematographers agency',
 rights:'Images © their respective owners',close:'Close',all:'All',play:'▶ Play film',dir:'Dir.',dirL:'Director',prodL:'Production',film:'film',films:'films',
 noFilm:'No film matches this search.',back:'← Work',prevP:'← Previous project',nextP:'Next project →',cliL:'Client',imgL:'Cinematography',noProj:'No project matches this search.',fBook:'films in this portfolio',fDirs:'directors',fMv:'music videos',read:'Play'}};
@@ -406,8 +413,33 @@ const ALIAS={'fred de pontcharra':'Frédéric De Pontcharra','frederic de pontch
 const dirName=d=>{d=String(d||'').split(',').map(x=>x.trim()).filter(x=>x&&!/wiernik/i.test(x)).join(', ').replace(/\s+&\s+sacha wiernik/i,'').replace(/\s+/g,' ').trim();return ALIAS[fold(d)]||d};
 const GENERIC={'short film':'short','feature film teaser':''};
 const CVC=[['narrative','NARRATIVE'],['commercial','COMMERCIAL'],['music video','MUSIC VIDEO']];
+/* NARRATIVE : filmographie de fiction d'après IMDb (nm0921537), direction de la photographie sauf mention */
+const FICTION=[ /* [titre, type, année, id IMDb, affiche] */
+  ['Les enquêtes de Lady Grace','serie',2026,'tt33812140','MV5BOTdlN2FhNmYtZDVkYi00ZjU5LWI3ZjktNTcxNjZmMTZhM2QzXkEyXkFqcGc@'],
+  ['Meurtres en porcelaine','tv',2026,'tt41738850','MV5BYWQyOWQzYTItZGUxNy00ODhjLTg1NTUtZjE1ZjgzN2U4NWYxXkEyXkFqcGc@'],
+  ['Délocalisés','feat',2025,'tt33500771','MV5BYWVkZWU3ODUtZDIzZS00MzM2LWJmOWMtZGRiZjUzOTI5ZTFiXkEyXkFqcGc@'],
+  ['La vie devant','serie',2022,'tt22007882','MV5BY2QxMDhkNjQtYmM0Yi00YWNjLTg4OGYtZjkwOGI2NGY5ZTA1XkEyXkFqcGc@'],
+  ['Kompromat','featAdd',2022,'tt13349892','MV5BNGNiMTVhODAtMmRjNC00MmNiLTg0OGItOWFmZGU5NTM1YzRmXkEyXkFqcGc@'],
+  ['Booksmart','short',2022,'tt19890300','MV5BMTE5NGJiMTQtNTQyOS00NzgwLWIyN2MtZjRjM2MzNGViYzA0XkEyXkFqcGc@'],
+  ['États d\'urgence','tv',2019,'tt11214690','MV5BZWNmMTRjNmUtM2FmMC00OTlhLTgwZTUtYmRjOWE3ZDhmYjY3XkEyXkFqcGc@'],
+  ['Girls with Balls','feat',2018,'tt4725842','MV5BY2YzYzUxZTQtNmRlNC00NWRiLTg4NWMtMTg0MjYzZDljNjMwXkEyXkFqcGc@'],
+  ['La folle histoire de Max & Léon','feat',2016,'tt5091538','MV5BNThiNzg0ZjMtODA5NS00ZDY3LWIzMDgtZWM0NjJlMWJiZTIzXkEyXkFqcGc@'],
+  ['Je te survivrai','feat',2014,'tt2805168','MV5BNGIzZDE4NjEtZDIzMC00M2FhLThjMzAtNmRhMDAwYWJhOTQwXkEyXkFqcGc@'],
+  ['Le dernier diamant','featAdd',2014,'tt3136752','MV5BMThkMDA5MDEtN2EzMC00OWNlLThkZTUtYmIxNGU2MTk2YjhjXkEyXkFqcGc@'],
+  ['Welcome to China','short',2013,'tt2625522','MV5BZWNkOWI5ZTMtZGRhMC00ZTg5LWFjMGItZjE0MDMxM2I1YjkwXkEyXkFqcGc@'],
+  ['LoveMEATender','doc',2011,'tt2391835','MV5BMDIzMzRjMjUtNzExNi00MzFkLTg3YzItMDczOGJmNGE5MTAzXkEyXkFqcGc@'],
+  ['Je vais bien, ne t\'en fais pas','feat',2006,'tt0485241','MV5BNDY1NDEzYWMtMjk1My00NmU4LWE4YTUtYWI3YzAzYmZiYzMxXkEyXkFqcGc@'],
+  ['Une folle envie','short',2005,'tt0463010','MV5BNzJjZjBkNDYtMDEzMi00NzVhLWEwMmYtZjFmZGM1MzIxNTQzXkEyXkFqcGc@'],
+  ['Tous à table','short',2001,'tt0288266','MV5BYWZkODAxYTktMTYxOC00YjM5LTg5NmMtMDU3YmVlNWM1ZjlkXkEyXkFqcGc@'],
+  ['Les belles salades','short',1999,'',''],
+  ['Le mystère des tombes gelées de Sibérie','short',1993,'',''],
+  ['Nature morte avec femme','short',1993,'','']];
 const drawAbout=()=>{
   const html=CVC.map(([c,label])=>{
+    if(c==='narrative'){
+      const withP=FICTION.filter(x=>x[4]),noP=FICTION.filter(x=>!x[4]);
+      return `<div><h3>${label}</h3><div class="posters">${withP.map(([ti,ty,y,id,ph])=>`<a class="poster" href="https://www.imdb.com/title/${id}/" target="_blank" rel="noopener"><img loading="lazy" decoding="async" src="https://m.media-amazon.com/images/M/${ph}._V1_QL75_UX300_.jpg" alt="${esc(ti)}"><b>${esc(ti)}</b><span>${esc(t('ty_'+ty))}, ${y}</span></a>`).join('')}</div>`
+        +(noP.length?`<ul class="more">${noP.map(([ti,ty,y])=>`<li><b>${esc(ti)}</b><span>${esc(t('ty_'+ty))}, ${y}</span></li>`).join('')}</ul>`:'')+`</div>`}
     const rows=new Map();
     F.filter(f=>(f.k||[]).includes(c)).forEach(f=>{
       const d=dirName(f.d);if(!d&&c!=='narrative')return;
