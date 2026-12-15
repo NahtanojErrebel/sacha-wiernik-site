@@ -137,9 +137,9 @@ textarea{width:100%;height:220px;font:12px/1.4 ui-monospace,monospace;background
   <p class="lm" id="lmsg">Chargement…</p>
   <div id="lform" hidden style="display:grid;gap:14px">
     <button type="button" class="primary" id="lg">Se connecter avec Google</button>
-    <div class="or">ou avec votre adresse e-mail</div>
-    <label>Adresse e-mail<input type="email" id="le" autocomplete="username" inputmode="email"></label>
-    <label>Mot de passe (6 caractères minimum)<input type="password" id="lp" autocomplete="current-password"></label>
+    <div class="or">ou avec votre identifiant</div>
+    <label>Identifiant ou adresse e-mail<input type="text" id="le" autocomplete="username" autocapitalize="none" spellcheck="false"></label>
+    <label>Mot de passe<input type="password" id="lp" autocomplete="current-password"></label>
     <div class="lrow"><button type="button" class="primary" id="lin">Se connecter</button><button type="button" id="lnew">Créer mon mot de passe</button></div>
     <button type="button" class="lnk" id="lfor">Mot de passe oublié ?</button>
   </div>
@@ -247,13 +247,16 @@ const allowed=e=>FB_EDITORS.includes(String(e||'').trim().toLowerCase());
 const viaGoogle=u=>u.providerData.some(p=>p.providerId==='google.com');
 const ERR={'auth/invalid-credential':'E-mail ou mot de passe incorrect. Première fois ? Cliquez sur « Créer mon mot de passe ».','auth/wrong-password':'Mot de passe incorrect.','auth/user-not-found':'Aucun mot de passe pour cette adresse : cliquez sur « Créer mon mot de passe ».','auth/email-already-in-use':'Cette adresse a déjà un compte : connectez-vous, ou utilisez « Mot de passe oublié ? ».','auth/weak-password':'Mot de passe trop court : 6 caractères minimum.','auth/invalid-email':'Adresse e-mail invalide.','auth/too-many-requests':'Trop d\'essais. Patientez quelques minutes.','auth/popup-blocked':'La fenêtre Google a été bloquée : autorisez les fenêtres pour ce site.','auth/network-request-failed':'Pas de connexion internet.'};
 const fail=e=>{if(e&&/popup-closed|cancelled-popup/.test(e.code))return msg('');msg(ERR[e&&e.code]||('Erreur : '+(e&&e.message||e)),'err')};
-const creds=()=>{const e=L('le').value.trim().toLowerCase(),p=L('lp').value;
-  if(!allowed(e)){msg(e?'Cette adresse n\'a pas accès à cet admin.':'Indiquez votre adresse e-mail.','err');return null}return [e,p]};
+/* identifiants courts : « sacha » vaut sacha@sachawiernik.com ; Firebase exige 6 caractères, on complète le mot de passe en interne */
+const ALIAS={sacha:'sacha@sachawiernik.com'};
+const ident=()=>{const v=L('le').value.trim().toLowerCase();return ALIAS[v]||v};
+const creds=()=>{const raw=L('le').value.trim().toLowerCase(),e=ident(),p=ALIAS[raw]?L('lp').value+'#sw':L('lp').value;
+  if(!allowed(e)){msg(e?'Cette adresse n\'a pas accès à cet admin.':'Indiquez votre identifiant ou adresse e-mail.','err');return null}return [e,p]};
 L('lg').onclick=()=>{msg('Connexion…');AUTH.signInWithPopup(new firebase.auth.GoogleAuthProvider().setCustomParameters({prompt:'select_account'})).catch(fail)};
 L('lin').onclick=()=>{const c=creds();if(!c)return;msg('Connexion…');AUTH.signInWithEmailAndPassword(...c).catch(fail)};
 L('lnew').onclick=async()=>{const c=creds();if(!c)return;if(c[1].length<6)return msg(ERR['auth/weak-password'],'err');
   msg('Création…');try{const r=await AUTH.createUserWithEmailAndPassword(...c);await r.user.sendEmailVerification()}catch(e){fail(e)}};
-L('lfor').onclick=()=>{const e=L('le').value.trim().toLowerCase();if(!allowed(e))return msg(e?'Cette adresse n\'a pas accès à cet admin.':'Indiquez d\'abord votre adresse e-mail ci-dessus.','err');
+L('lfor').onclick=()=>{const e=ident();if(!allowed(e))return msg(e?'Cette adresse n\'a pas accès à cet admin.':'Indiquez d\'abord votre adresse e-mail ci-dessus.','err');
   AUTH.sendPasswordResetEmail(e).then(()=>msg('E-mail envoyé à '+e+' : suivez le lien pour choisir un nouveau mot de passe.','ok')).catch(fail)};
 L('lp').addEventListener('keydown',e=>{if(e.key==='Enter')L('lin').click()});
 L('lvok').onclick=async()=>{const u=AUTH.currentUser;if(!u)return;await u.reload();await u.getIdToken(true);u.emailVerified?unlock(AUTH.currentUser):msg('Adresse pas encore confirmée. Ouvrez l\'e-mail et cliquez sur le lien, puis réessayez.','err')};
