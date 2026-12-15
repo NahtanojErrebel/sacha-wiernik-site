@@ -354,10 +354,14 @@ function renderGal(){
     <div class="mos m1"><img loading="lazy" decoding="async" src="${esc(p.f[0].i)}" alt=""></div><div class="lab"><b>${esc(p.g)}</b>${p.f.length>1?`<span>${nf(p.f.length)}</span>`:''}</div></a>`).join('')
   :`<p class="empty">${t('noProj')}</p>`;
   if(!motion)return;
-  gal.querySelectorAll('.pc').forEach(c=>{const p=shown[c.dataset.n],f=loopOf(p);if(!f)return;
+  gal.querySelectorAll('.pc').forEach(c=>{const p=shown[c.dataset.n],cc=CROP[p.cg||p.g],T=cc&&cc.t!=null?+cc.t:null,
+    full=T!=null&&p.f.find(x=>x.v&&!embedUrl(x.v)),f=full||loopOf(p);if(!f)return;
     const v=document.createElement('video');v.muted=true;v.defaultMuted=true;v.loop=true;v.playsInline=true;v.setAttribute('playsinline','');v.setAttribute('muted','');v.preload='none';v.setAttribute('aria-hidden','true');
-    v.dataset.u=f.pv||f.v;crop(v,p.cg||p.g);v.addEventListener('error',fallback);v.addEventListener('playing',()=>v.classList.add('on'));
-    if(!f.pv)v.addEventListener('loadedmetadata',()=>{v.currentTime=Math.min(v.duration*.25,20)});
+    v.dataset.u=full?f.v:(f.pv||f.v);crop(v,p.cg||p.g);v.addEventListener('error',fallback);v.addEventListener('playing',()=>v.classList.add('on'));
+    /* moment choisi dans l'admin : boucle de 6 s à partir de cet instant du film */
+    if(full){const a=()=>Math.min(T,Math.max(0,(v.duration||T+7)-6.5)),go=()=>{v.currentTime=a()};v.addEventListener('loadedmetadata',go);
+      v.addEventListener('timeupdate',()=>{const s=a();if(v.currentTime>s+6||v.currentTime<s-.5)go()})}
+    else if(!f.pv)v.addEventListener('loadedmetadata',()=>{v.currentTime=Math.min(v.duration*.25,20)});
     c.insertBefore(v,c.querySelector('.lab'));io.observe(c)});
 }
 gal.addEventListener('click',()=>{try{sessionStorage.setItem('sw-y',scrollY)}catch(_){}});

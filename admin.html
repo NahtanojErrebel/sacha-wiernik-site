@@ -209,12 +209,13 @@ textarea{width:100%;height:220px;font:12px/1.4 ui-monospace,monospace;background
       <div class="stl" id="e_st"></div>
       <div class="fl"><input type="text" id="e_stu" placeholder="Lien d'une image"><button type="button" id="e_sta">Ajouter</button><button type="button" data-file="stills" data-accept="image/*">Fichiers…</button></div>
     </fieldset>
-    <fieldset><legend>Recadrage de l'aperçu vidéo au survol (vaut pour tout le projet)</legend>
+    <fieldset><legend>Aperçu vidéo au survol : moment et recadrage (vaut pour tout le projet)</legend>
       <div class="crop" id="e_cb"><video id="e_cv" muted loop playsinline preload="auto"></video><p id="e_cn"></p></div>
+      <label class="rg">Moment<input type="range" id="e_ct" min="0" max="60" step="0.1" value="0"><output id="e_cto">auto</output></label>
       <label class="rg">Zoom<input type="range" id="e_cz" min="1" max="3" step="0.01"><output id="e_czo"></output></label>
       <label class="rg">Horizontal<input type="range" id="e_cx" min="0" max="100" step="1"><output id="e_cxo"></output></label>
       <label class="rg">Vertical<input type="range" id="e_cy" min="0" max="100" step="1"><output id="e_cyo"></output></label>
-      <div class="fl"><span style="color:var(--mute);font-size:13px;flex:1">Zoomez pour sortir les bandes noires du cadre, puis faites glisser l'image pour la placer.</span><button type="button" id="e_cr">Réinitialiser</button></div>
+      <div class="fl"><span style="color:var(--mute);font-size:13px;flex:1">Moment : glissez le curseur jusqu'au passage voulu du film ; sur le site, l'aperçu tournera en boucle sur 6 secondes à partir de là (« auto » garde l'extrait actuel). Zoomez pour sortir les bandes noires, puis faites glisser l'image pour la placer.</span><button type="button" id="e_cr">Réinitialiser</button></div>
     </fieldset>
   </form>
   <div class="fa"><button type="button" class="danger" id="e_del" hidden>Supprimer ce film</button><button type="button" id="e_reset">Revenir à l'original</button><button type="button" id="e_cancel">Annuler</button><button type="button" class="primary" id="e_save">Enregistrer</button></div>
@@ -379,21 +380,27 @@ $('e_st').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(
 $('e_sta').onclick=()=>{const u=$('e_stu').value.trim();if(!u)return;ST.push(u);$('e_stu').value='';drawSt()};
 /* recadrage de l'aperçu au survol, par projet */
 let CR={z:1,x:50,y:50};const cv=$('e_cv'),cb=$('e_cb');
+const mmss=t=>{t=Math.max(0,+t||0);const m=Math.floor(t/60),s=t-m*60;return m+':'+(s<10?'0':'')+s.toFixed(1)};
+const LOOP=6,t0=()=>{const d=cv.duration||0;return Math.max(0,CR.t!=null?Math.min(CR.t,d?d-LOOP-.5:CR.t):Math.min(d*.25,20))};
+cv.addEventListener('loadedmetadata',()=>{const d=cv.duration||60;$('e_ct').max=Math.max(.1,d-LOOP-.5).toFixed(1);if(CR.t==null)$('e_ct').value=t0();cv.currentTime=t0()});
+cv.addEventListener('timeupdate',()=>{const a=t0();if(cv.currentTime>a+LOOP||cv.currentTime<a-.5)cv.currentTime=a});
+$('e_ct').addEventListener('input',e=>{CR.t=+e.target.value;cv.currentTime=CR.t;drawCrop()});
 const embed=u=>/vimeo\.com|youtu\.?be/.test(String(u||''));
 function drawCrop(){$('e_cz').value=CR.z;$('e_cx').value=CR.x;$('e_cy').value=CR.y;
-  $('e_czo').textContent=Math.round(CR.z*100)+' %';$('e_cxo').textContent=Math.round(CR.x)+' %';$('e_cyo').textContent=Math.round(CR.y)+' %';
+  $('e_czo').textContent=Math.round(CR.z*100)+' %';$('e_cto').textContent=CR.t==null?'auto':mmss(CR.t);if(CR.t!=null)$('e_ct').value=CR.t;$('e_cxo').textContent=Math.round(CR.x)+' %';$('e_cyo').textContent=Math.round(CR.y)+' %';
   cv.style.objectPosition=CR.x+'% '+CR.y+'%';cv.style.transformOrigin=CR.x+'% '+CR.y+'%';cv.style.transform='scale('+CR.z+')'}
 function cropVideo(){const g=$('e_g').value.trim()||$('e_t').value.trim();
   const fs=all().sort((a,b)=>isOff(a)-isOff(b)).map(cur).filter(f=>(f.g||f.t)===g);
   if(!ek)fs.unshift({v:$('e_v').value.trim()});
-  const f=fs.find(x=>x.pv)||fs.find(x=>x.v&&!embed(x.v));
-  const u=f?src(f.pv||f.v):'';
+  const f=fs.find(x=>x.v&&!embed(x.v))||fs.find(x=>x.pv);
+  const u=f?src(f.v&&!embed(f.v)?f.v:f.pv):'';
   if(!u){cv.removeAttribute('src');cv.load();$('e_cn').textContent='Pas d\'aperçu vidéo pour ce projet (vidéos Vimeo ou YouTube uniquement).';return}
-  $('e_cn').textContent='';if(cv.dataset.u!==u){cv.dataset.u=u;cv.src=u;if(!f.pv)cv.addEventListener('loadedmetadata',()=>{cv.currentTime=Math.min(cv.duration*.25,20)},{once:true})}
+  $('e_cn').textContent='';if(cv.dataset.u!==u){cv.dataset.u=u;cv.src=u;}
+  if(cv.duration){if(CR.t==null)$('e_ct').value=t0();cv.currentTime=t0()}
   cv.play().catch(()=>{})}
 for(const k of ['z','x','y'])$('e_c'+k).addEventListener('input',e=>{CR[k]=+e.target.value;drawCrop()});
-$('e_cr').onclick=()=>{CR={z:1,x:50,y:50};drawCrop()};
-$('e_g').addEventListener('change',()=>{const g=$('e_g').value.trim();CR={z:1,x:50,y:50,...(D.crop[g]||{})};drawCrop();cropVideo()});
+$('e_cr').onclick=()=>{CR={z:1,x:50,y:50};drawCrop();if(cv.duration){$('e_ct').value=t0();cv.currentTime=t0()}};
+$('e_g').addEventListener('change',()=>{const g=$('e_g').value.trim();CR={z:1,x:50,y:50,...(D.crop[g]||{})};drawCrop();cropVideo();if(cv.duration)cv.currentTime=t0()});
 {let st=null;cb.addEventListener('pointerdown',e=>{st={px:e.clientX,py:e.clientY,x:CR.x,y:CR.y};cb.setPointerCapture(e.pointerId)});
  cb.addEventListener('pointermove',e=>{if(!st)return;const r=cb.getBoundingClientRect(),k=100/Math.max(CR.z-1,.15);
   CR.x=Math.max(0,Math.min(100,st.x-(e.clientX-st.px)/r.width*k));CR.y=Math.max(0,Math.min(100,st.y-(e.clientY-st.py)/r.height*k));drawCrop()});
@@ -439,7 +446,7 @@ $('e_save').onclick=()=>{
   else if(find(ek)){const a=find(ek);for(const k of FIELDS)a[k]=p[k];a.k=p.k;setPatch(ek,{off:p.off})}
   else{D.films[ek]={};setPatch(ek,p)}
   if(ST.length)D.stills[ek]=ST.slice(0,8);else delete D.stills[ek];
-  if(CR.z!==1||CR.x!==50||CR.y!==50)D.crop[p.g]={z:+CR.z.toFixed(2),x:Math.round(CR.x),y:Math.round(CR.y)};else delete D.crop[p.g];
+  if(CR.z!==1||CR.x!==50||CR.y!==50||CR.t!=null){const c={z:+CR.z.toFixed(2),x:Math.round(CR.x),y:Math.round(CR.y)};if(CR.t!=null)c.t=+CR.t.toFixed(1);D.crop[p.g]=c}else delete D.crop[p.g];
   {const g=p.g||p.t,low=String(g).toLowerCase();D.separes=D.separes.filter(x=>String(x).toLowerCase()!==low);if($('e_sep').checked&&g)D.separes.push(g)}
   if($('e_hero').checked)D.hero=ek;else if(D.hero===ek)D.hero='';
   save();ed.close();draw();toast('Enregistré');
