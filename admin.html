@@ -155,6 +155,7 @@ textarea{width:100%;height:220px;font:12px/1.4 ui-monospace,monospace;background
     <div class="acts">
       <button type="button" class="primary" id="add">+ Ajouter un film</button>
       <button type="button" id="ordb">Ordre des films</button>
+      <button type="button" id="txb">Textes du site</button>
       <a class="btn" href="index.html#apercu" target="_blank" rel="noopener">Aperçu du site</a>
       <button type="button" class="primary" id="pub">Publier sur le site</button>
       <a class="btn primary" id="voir" href="index.html" target="_blank" rel="noopener" hidden>Voir le site ↗</a>
@@ -229,6 +230,23 @@ textarea{width:100%;height:220px;font:12px/1.4 ui-monospace,monospace;background
   <div class="ogal" id="ogal"></div>
 </dialog>
 
+<dialog id="txd" aria-labelledby="txt">
+  <div class="dh"><div><h2 id="txt">Textes du site</h2><p>Bio, liens, contacts, agence et listes de la page About. Les crédits de chaque film se modifient dans la fiche du film.</p></div></div>
+  <form method="dialog" onsubmit="return false">
+    <label>Bio (page About)<textarea id="tx_lead" rows="4" style="height:auto;font:inherit;font-size:15px"></textarea></label>
+    <label>Liens sous la bio (un par ligne : Nom | adresse)<textarea id="tx_liens" rows="3" style="height:auto;font:inherit;font-size:15px"></textarea></label>
+    <label>Contacts (un par ligne : Rôle | Prénom | e-mail | téléphone)<textarea id="tx_contacts" rows="6" style="height:auto;font:inherit;font-size:15px"></textarea></label>
+    <label>Agence (le mot entre [crochets] devient le lien)<input type="text" id="tx_ag"></label>
+    <label>Lien de l'agence<input type="text" id="tx_agu"></label>
+    <label>Adresse<input type="text" id="tx_adr"></label>
+    <fieldset><legend>Listes de la page About (calculées depuis les films ; ajoutez ou masquez des noms, séparés par des virgules)</legend>
+      <label>DIRECTORS : ajouter<input type="text" id="tx_dirs_p"></label><label>DIRECTORS : masquer<input type="text" id="tx_dirs_m"></label>
+      <label>BRANDS : ajouter<input type="text" id="tx_brands_p"></label><label>BRANDS : masquer<input type="text" id="tx_brands_m"></label>
+      <label>MUSIC VIDEOS : ajouter<input type="text" id="tx_artists_p"></label><label>MUSIC VIDEOS : masquer<input type="text" id="tx_artists_m"></label>
+    </fieldset>
+  </form>
+  <div class="fa"><button type="button" id="tx_def">Textes d'origine</button><button type="button" id="tx_x">Annuler</button><button type="button" class="primary" id="tx_ok">Enregistrer</button></div>
+</dialog>
 <dialog id="cp" aria-label="Contenu à copier"><form method="dialog"><label>Sauvegarde des réglages (contenu.js)<textarea id="cpt" readonly></textarea></label><div class="fa" style="padding:0"><button>Fermer</button></div></form></dialog>
 
 <script src="films.js"></script>
@@ -526,6 +544,28 @@ function drawOrd(){
 }
 function saveOrd(){D.ordre[ocat]=[...ogal.querySelectorAll('.ot')].map(e=>e.dataset.g);ogal.querySelectorAll('.ot .on').forEach((e,i)=>e.textContent=i+1);save();stats()}
 $('ordb').onclick=()=>{drawOrd();$('ord').showModal()};
+/* textes du site : bio, liens, contacts, agence, listes About (D.textes) */
+const TXDEF={lead:"Belgian cinematographer based in Brussels, member of the AFC and the SBC. Series, feature films, shorts, music videos and commercials.",
+  liens:[{n:'IMDb',u:'https://www.imdb.com/name/nm0921537/'},{n:'Instagram',u:'https://www.instagram.com/sachawiernik/'},{n:'sachawiernik.com',u:'https://www.sachawiernik.com/'}],
+  contacts:[{r:'Commercials',n:'Annelyse',e:'annelyse@kinou.fr',p:'+33 6 11 70 51 13'},{r:'Music videos & commercials',n:'John',e:'john@kinou.fr',p:'+33 7 81 47 34 84'},
+    {r:'Narrative',n:'Elisabeth',e:'elisabeth@kinou.fr',p:'+33 6 12 61 96 50'},{r:'Narrative',n:'Kinou',e:'kinouk@gmail.com',p:'+33 6 09 69 74 57'},
+    {r:'UK / International & narrative',n:'Stéphanie',e:'stephanie@kinou.fr',p:'+33 6 12 95 51 48'}],
+  agence:'Represented by [kinou], cinematographers agency',agenceUrl:'https://kinou-4tv.pages.dev/',adresse:'57, bd Richard Lenoir, 75011 Paris',listes:{}};
+const LK=['dirs','brands','artists'],csv=s=>String(s||'').split(/\s*[,\n]\s*/).map(x=>x.trim()).filter(Boolean);
+function fillTx(X){X={...TXDEF,...X};$('tx_lead').value=X.lead;$('tx_liens').value=X.liens.map(l=>l.n+' | '+l.u).join('\n');
+  $('tx_contacts').value=X.contacts.map(c=>[c.r,c.n,c.e,c.p].map(v=>v||'').join(' | ')).join('\n');
+  $('tx_ag').value=X.agence;$('tx_agu').value=X.agenceUrl;$('tx_adr').value=X.adresse;
+  for(const k of LK){const L=(X.listes||{})[k]||{};$('tx_'+k+'_p').value=(L.plus||[]).join(', ');$('tx_'+k+'_m').value=(L.moins||[]).join(', ')}}
+$('txb').onclick=()=>{fillTx(D.textes||{});$('txd').showModal()};
+$('tx_x').onclick=()=>$('txd').close();
+$('tx_def').onclick=()=>fillTx({});
+$('tx_ok').onclick=()=>{const rows=id=>$(id).value.split('\n').map(l=>l.split('|').map(x=>x.trim())).filter(r=>r.some(Boolean));
+  const X={lead:$('tx_lead').value.trim(),liens:rows('tx_liens').map(([n,u])=>({n:n||'',u:u||''})).filter(l=>l.n&&l.u),
+    contacts:rows('tx_contacts').map(([r,n,e,p])=>({r:r||'',n:n||'',e:e||'',p:p||''})),
+    agence:$('tx_ag').value.trim(),agenceUrl:$('tx_agu').value.trim(),adresse:$('tx_adr').value.trim(),listes:{}};
+  for(const k of LK){const p=csv($('tx_'+k+'_p').value),m=csv($('tx_'+k+'_m').value);if(p.length||m.length)X.listes[k]={plus:p,moins:m}}
+  if(JSON.stringify({...TXDEF,...X})===JSON.stringify(TXDEF))delete D.textes;else D.textes=X;
+  save();stats();$('txd').close();toast('Textes enregistrés : cliquez sur « Publier sur le site »')};
 $('ordc').onclick=()=>{$('ord').close();draw()};
 $('ord').addEventListener('close',()=>draw());
 $('otabs').addEventListener('click',e=>{const b=e.target.closest('[data-oc]');if(b){ocat=b.dataset.oc;drawOrd()}});

@@ -489,8 +489,19 @@ const drawAbout=()=>{
   const brands=uniqSort(F.filter(f=>inCat(f,'commercial')||f.k.includes('director + dop')).map(f=>{const w=name(f),k=fold(w);return k in BRAND?BRAND[k]:w}).filter(w=>w&&!/reel/i.test(w)));
   const artists=uniqSort([...F.filter(f=>f.k.includes('music video')).flatMap(f=>{const w=name(f),k=fold(w);return k in ARTIST?ARTIST[k].split(', '):[w]}),...IMDB_ARTISTS]);
   const block=(h,l)=>l.length?`<div><h3>${h}</h3><p class="names">${l.map(x=>`<span>${esc(x)}</span>`).join(' ')}</p></div>`:'';
-  document.getElementById('cv').innerHTML=narr+block('DIRECTORS',dirs)+block('BRANDS',brands)+block('MUSIC VIDEOS',artists);
+  document.getElementById('cv').innerHTML=narr+block('DIRECTORS',txList('dirs',dirs))+block('BRANDS',txList('brands',brands))+block('MUSIC VIDEOS',txList('artists',artists));
 };
+
+/* textes modifiés dans l'admin (« Textes du site ») ; sans réglage, les textes ci-dessus restent */
+const TX=E.textes||{};
+const txHtml=s=>esc(s).replace(/\n/g,'<br>');
+const txLink=(u)=>{u=String(u||'').trim();if(/^[^\s@]+@[^\s@]+$/.test(u))return'mailto:'+u;if(/^https?:\/\//i.test(u))return u;return u?'https://'+u:''};
+if(TX.lead!=null)T.en.lead=txHtml(TX.lead);
+if(TX.agence!=null)T.en.agency=esc(TX.agence).replace(/\[([^\]]+)\]/,(m,x)=>TX.agenceUrl?`<a href="${esc(txLink(TX.agenceUrl))}" target="_blank" rel="noopener">${x}</a>`:x);
+if(Array.isArray(TX.liens))document.querySelector('#apropos .links').innerHTML=TX.liens.filter(l=>l.n&&l.u).map(l=>`<a href="${esc(txLink(l.u))}" target="_blank" rel="noopener">${esc(l.n)}</a>`).join('');
+if(Array.isArray(TX.contacts))document.querySelector('#contact .team').innerHTML=TX.contacts.map(c=>`<div><small>${esc(c.r||'')}</small><b>${esc(c.n||'')}</b>${c.e?`<a href="mailto:${esc(c.e)}">${esc(c.e)}</a>`:''}${c.p?`<a href="tel:${esc(String(c.p).replace(/[^\d+]/g,''))}">${esc(c.p)}</a>`:''}</div>`).join('');
+if(TX.adresse!=null){const a=document.querySelector('#contact .agency span:last-child');if(a)a.textContent=TX.adresse}
+const txList=(k,l)=>{const L=(TX.listes||{})[k];if(!L)return l;const hide=new Set((L.moins||[]).map(fold));return uniqSort([...l.filter(x=>!hide.has(fold(x))),...(L.plus||[])])};
 
 function setLang(l){lang=T[l]?l:'en';
   document.documentElement.lang=lang;
